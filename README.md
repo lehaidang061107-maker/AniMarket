@@ -2,7 +2,7 @@
 
 AniMarket là website mua bán đồ sưu tầm dành cho cộng đồng yêu anime, gồm figure, merchandise và trang phục cosplay. Phiên bản hiện tại hỗ trợ nhiều bộ anime như One Piece, Naruto Shippuden, Jujutsu Kaisen và Spy × Family, cho phép khám phá sản phẩm và trải nghiệm đăng bán ngay trên trình duyệt.
 
-Dự án đang ở giai đoạn prototype chạy cục bộ. Tin đăng và mục yêu thích được lưu bằng `localStorage`, chưa có tài khoản hoặc cơ sở dữ liệu dùng chung.
+Khi cấu hình PostgreSQL, giao diện dùng API để đăng ký / đăng nhập, tải ảnh, đăng / sửa / xóa tin, đổi trạng thái và lưu yêu thích theo tài khoản. Khi chưa cấu hình database, website chạy chế độ demo cục bộ bằng `localStorage`. Xem [hướng dẫn thao tác](docs/backend.md#6-thao-tác-trên-giao-diện).
 
 ## Tính năng
 
@@ -17,7 +17,8 @@ Dự án đang ở giai đoạn prototype chạy cục bộ. Tin đăng và mụ
 - Thu nhỏ và nén ảnh ngay trên thiết bị trước khi lưu.
 - Sửa nội dung và ảnh tin; đánh dấu đã bán hoặc mở bán lại.
 - Xóa tin của mình sau khi xác nhận; bấm số điện thoại trong chi tiết tin để liên hệ nếu có.
-- Giao diện thích ứng với máy tính và điện thoại.
+- Giao diện thích ứng với máy tính và điện thoại; ba thẻ danh mục có màu và biểu tượng riêng.
+- Chọn Sáng / Tối / Theo máy qua biểu tượng cạnh nút yêu thích. Mặc định theo máy, tự cập nhật khi hệ điều hành đổi chế độ và nhớ lựa chọn trên trình duyệt.
 
 ## Công nghệ
 
@@ -26,19 +27,22 @@ Dự án đang ở giai đoạn prototype chạy cục bộ. Tin đăng và mụ
 | Giao diện | HTML5, CSS3 |
 | Xử lý phía trình duyệt | JavaScript thuần, ES Modules |
 | Lưu trữ cục bộ | Browser localStorage |
-| Máy chủ phục vụ file | Node.js với các module tích hợp `node:http`, `node:fs/promises` |
+| Máy chủ phục vụ file và API | Node.js với `node:http`, `node:fs/promises` |
+| Cơ sở dữ liệu backend | PostgreSQL, thư viện `pg` |
+| Ảnh backend | `sharp`, ổ đĩa cục bộ hoặc adapter S3 |
 
-Dự án không cần cài thư viện bên ngoài và không có bước build.
+Dự án không có bước build. Backend giai đoạn 2 cần cài thư viện bằng `npm ci`; giao diện tự dùng API khi backend đã cấu hình.
 
 ## Chạy dự án
 
-Cần cài Node.js và sử dụng trình duyệt hiện đại hỗ trợ JavaScript Modules, `localStorage` và phần tử `<dialog>`.
+Cần cài Node.js 22 trở lên và sử dụng trình duyệt hiện đại hỗ trợ JavaScript Modules, `localStorage` và phần tử `<dialog>`.
 
 1. Tải hoặc clone mã nguồn, mở thư mục `AniMarket` trong terminal.
-2. Khởi động máy chủ:
+2. Cài thư viện và khởi động máy chủ:
 
    ```sh
-   node server.mjs
+   npm ci
+   npm start
    ```
 
 3. Truy cập [http://127.0.0.1:5173](http://127.0.0.1:5173).
@@ -69,15 +73,15 @@ AniMarket/
 
 ## Giới hạn hiện tại
 
-- Tin và ảnh chỉ có trên trình duyệt và địa chỉ web đã dùng để đăng; chưa chia sẻ được cho người khác. Đổi giữa `localhost` và `127.0.0.1`, đổi cổng hoặc xóa dữ liệu trình duyệt sẽ làm thay đổi dữ liệu nhìn thấy.
-- Mỗi trình duyệt lưu tối đa 20 tin. Mỗi tin nhận 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh đầu vào; khả năng lưu thực tế còn phụ thuộc dung lượng `localStorage`.
+- Ở chế độ demo, tin và ảnh chỉ có trên trình duyệt và địa chỉ web đã dùng để đăng. Khi cấu hình PostgreSQL, tin lưu trên server; dữ liệu demo cũ không tự chuyển vào database.
+- Chế độ demo lưu tối đa 20 tin mỗi trình duyệt. Mỗi tin nhận 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh đầu vào; khả năng lưu thực tế còn phụ thuộc dung lượng `localStorage`.
 - Giá bán phải là số nguyên từ 1.000 đến 100.000.000 VNĐ. Hỗ trợ nhập giá dạng `350k`, `3tr`, `3,5tr` hoặc số tiền đầy đủ; có thể chọn hoặc nhập tên anime.
-- Chưa có đăng nhập, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
+- Đã có đăng ký / đăng nhập bằng email và mật khẩu; chưa có xác minh email, quên mật khẩu, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
 - Sản phẩm, giá và thông tin người bán trong danh mục mẫu phục vụ minh họa, không phải tin giao dịch thật.
 
 ## Hướng phát triển
 
-Hoàn thiện quản lý tin đăng, bổ sung tài khoản, API và cơ sở dữ liệu để người dùng chia sẻ tin trên cùng hệ thống. Xem các giai đoạn và tiêu chí hoàn thành tại [plan.md](plan.md).
+Backend giai đoạn 2 đã có migration PostgreSQL, API tin đăng, upload ảnh, yêu thích và báo cáo với khóa truy cập thử nghiệm. Xem [hướng dẫn backend](docs/backend.md) để cấu hình và thử API. Giao diện đã kết nối API và có đăng ký / đăng nhập cơ bản; còn thiếu xác minh email, đặt lại mật khẩu và quản trị. Đã kiểm thử trên PostgreSQL độc lập tạm; kho ảnh S3 thật và môi trường triển khai còn cần nghiệm thu. Xem các giai đoạn và tiêu chí hoàn thành tại [plan.md](plan.md).
 
 ## Nguồn ảnh
 
@@ -115,3 +119,21 @@ Khi chỉnh sửa `server.mjs`, cần khởi động lại máy chủ để các
 - Khu vực tìm theo một phần nội dung và hỗ trợ không dấu, ví dụ `ha noi` hoặc `da nang`.
 - Trạng thái mặc định là tất cả tin. Chọn **Còn bán** để ẩn tin đã bán; **Đã bán** để xem các tin đã kết thúc.
 - Các điều kiện kết hợp đồng thời với từ khóa, danh mục, yêu thích và tin của tôi. **Xóa bộ lọc** đưa tất cả điều kiện và sắp xếp về mặc định.
+
+Kiểm tra chế độ giao diện và thẻ danh mục: `node tests/theme-check.cjs` (dùng cùng `PLAYWRIGHT_MODULE`, `BROWSER_CHANNEL`; đặt `BASE_URL` nếu chạy server ở cổng khác).
+
+## Backend giai đoạn 2
+
+- Cấu hình mẫu: `.env.example`; PostgreSQL phát triển: `compose.yaml`.
+- Hướng dẫn cài đặt, tạo tài khoản thử, API và giới hạn: [docs/backend.md](docs/backend.md).
+- Kiểm thử cả frontend logic và backend: `npm test` (cần `npm ci` trước).
+- 32 kiểm thử đạt trên cả PostgreSQL nhúng PGlite và PostgreSQL độc lập qua driver `pg`; CLI và khởi động lại server cũng đạt. Xem [nghiệm thu giai đoạn 2](tests/acceptance-stage2.md). Bucket S3 thật chưa được kiểm chứng.
+- Bộ tài liệu Word hiện mô tả bản demo giai đoạn 1; dùng hướng dẫn backend này cho phần giai đoạn 2.
+
+## Kết nối giao diện với PostgreSQL
+
+Dùng `docker compose up -d db`, `npm run db:migrate`, rồi `npm start`. PostgreSQL Docker của dự án dùng cổng máy Mac **5433** để tránh trùng dịch vụ trên 5432. Nếu server đang chạy, dừng bằng Ctrl+C rồi chạy lại sau khi cập nhật mã.
+
+Mở trang chủ, chọn **Đăng nhập → Chưa có tài khoản? Đăng ký**. Nhập tên, email và mật khẩu từ 12 đến 128 ký tự. Sau đó bấm **Đăng bán**, thêm ảnh và nhập thông tin; xem / sửa / đổi trạng thái / xóa tại **Tin của tôi**. Yêu thích được lưu theo tài khoản. Tài khoản CLI cũ chưa có mật khẩu; tạo tài khoản web bằng email khác, không chiếm hoặc đổi tài khoản cũ.
+
+Kiểm thử luồng giao diện với DB tạm riêng: `node tests/backend-browser-check.mjs` (cần Playwright; hỗ trợ `PLAYWRIGHT_MODULE`, `BROWSER_CHANNEL`, `SCREENSHOT_PATH`).

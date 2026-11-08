@@ -29,7 +29,8 @@ Các hạng mục dưới đây được đối chiếu với mã nguồn và k�
 - [x] Máy chủ Node.js phục vụ file cục bộ.
 - [x] Sửa tin và đánh dấu đã bán.
 - [x] Lọc kết hợp khoảng giá, tình trạng, khu vực không dấu và trạng thái bán.
-- [ ] Tài khoản, API, cơ sở dữ liệu và lưu trữ ảnh trên máy chủ.
+- [x] Backend API, migration PostgreSQL, lưu ảnh local và adapter S3; kiểm thử độc lập với frontend.
+- [x] Đăng ký / đăng nhập cơ bản và kết nối giao diện với backend; chưa phát hành công khai.
 - [ ] Triển khai công khai và quản lý nội dung.
 
 ## 4. Phạm vi MVP trực tuyến
@@ -73,22 +74,34 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 ### Giai đoạn 2 — Thiết kế dữ liệu và backend
 
-- [ ] Chốt framework backend, cơ sở dữ liệu quan hệ và nơi lưu ảnh; ưu tiên phương án dễ vận hành cho quy mô MVP.
-- [ ] Thiết kế các thực thể tài khoản, tin đăng, ảnh, yêu thích và báo cáo.
-- [ ] Xây API đọc/tạo/sửa/xóa tin, tìm kiếm, lọc và phân trang.
-- [ ] Kiểm tra dữ liệu ở máy chủ, giới hạn tải ảnh và thống nhất định dạng lỗi.
-- [ ] Tách dữ liệu mẫu khỏi dữ liệu người dùng; chuẩn bị dữ liệu khởi tạo cho môi trường phát triển.
+- [x] Chốt backend Node.js HTTP, PostgreSQL qua `pg`, ảnh local khi phát triển và adapter S3 khi triển khai.
+- [x] Thiết kế và tạo migration cho tài khoản, phiên API, tin đăng, ảnh, yêu thích và báo cáo.
+- [x] Bổ sung nguồn gốc, còn hộp, phụ kiện, lỗi, tồn kho và thời hạn giữ chỗ; chuẩn bị dữ liệu cho giỏ hàng / đơn hàng ở giai đoạn sau.
+- [x] Xây API đọc/tạo/sửa/xóa tin, tìm kiếm không dấu, lọc, phân trang, yêu thích và báo cáo; thao tác ghi yêu cầu token gắn tài khoản và kiểm tra chủ tin.
+- [x] Kiểm tra dữ liệu ở máy chủ, giới hạn JSON/ảnh, giải mã và mã hóa lại ảnh, quota, tần suất yêu cầu và thống nhất định dạng lỗi.
+- [x] Tách dữ liệu mẫu: không tự seed, CLI chỉ nạp vào DB phát triển trống khi bật rõ SEED_DEMO; tin có nhãn isDemo.
+- [x] Kiểm thử SQL và API trên PostgreSQL nhúng PGlite, bao gồm quyền sở hữu, rollback và dữ liệu/ảnh còn sau khi mở lại DB.
+- [x] Nghiệm thu driver `pg` trên PostgreSQL độc lập tạm; CLI migrate / tạo tài khoản / seed và khởi động lại server giữ dữ liệu, ảnh.
+- [ ] Nghiệm thu adapter S3 với bucket thật và cấu hình môi trường triển khai trước phát hành.
+- [ ] Bổ sung dọn ảnh không còn sử dụng / phiên hết hạn trước khi mở công khai.
 
 **Hoàn thành khi:** API lưu và đọc được tin cùng ảnh qua cơ sở dữ liệu, dữ liệu còn nguyên sau khi khởi động lại; có kiểm thử cho quy tắc dữ liệu và các tình huống lỗi chính.
 
+**Kết luận ngày 08/11/2026:** đã hoàn thành nền tảng giai đoạn 2 và nghiệm thu cục bộ: 32/32 kiểm thử đạt trên cả PostgreSQL nhúng PGlite và PostgreSQL độc lập tạm qua `pg`; luồng CLI và khởi động lại server cũng đạt. Đã cài Docker Desktop Apple Silicon và PostgreSQL riêng của dự án trên cổng máy Mac 5433. Chưa kiểm chứng S3 thật hoặc triển khai công khai. Giao diện đã kết nối API, có đăng ký / đăng nhập cơ bản bằng email và mật khẩu. Hướng dẫn: [docs/backend.md](docs/backend.md); bằng chứng: [tests/acceptance-stage2.md](tests/acceptance-stage2.md).
+
+**Chuẩn bị giai đoạn sau:** giỏ hàng sẽ nhóm theo người bán, tạo đơn riêng cho từng người bán, kiểm tra lại giá/tồn kho và chỉ giữ hàng có thời hạn khi đặt hàng được xác nhận. Hồ sơ uy tín tách vai trò mua/bán, chỉ đánh giá từ giao dịch hoàn thành; không tính tự đánh dấu “đã bán” là giao dịch thật. Chưa xây bảng đơn hàng/đánh giá ở giai đoạn 2.
+
 ### Giai đoạn 3 — Tài khoản và kết nối frontend
 
-- [ ] Xây đăng ký, đăng nhập, đăng xuất và hồ sơ người bán.
-- [ ] Phân quyền: chỉ chủ tin được sửa/xóa tin của mình; tác vụ quản trị yêu cầu quyền quản trị viên.
-- [ ] Thay nguồn tin localStorage bằng API; bổ sung trạng thái đang tải, lỗi và rỗng.
-- [ ] Đồng bộ yêu thích theo tài khoản; tạo đường dẫn riêng cho từng tin.
+- [x] Đăng ký, đăng nhập và đăng xuất bằng email / mật khẩu; phiên cookie HttpOnly.
+- [ ] Hồ sơ người bán, xác minh email và khôi phục mật khẩu.
+- [x] Phân quyền sửa / xóa tin theo tài khoản ở API và giao diện.
+- [ ] Tác vụ quản trị yêu cầu quyền quản trị viên.
+- [x] Dùng API khi backend được cấu hình; có phân trang, trạng thái đang tải, lỗi / thử lại và rỗng.
+- [x] Đồng bộ yêu thích theo tài khoản.
+- [ ] Tạo đường dẫn riêng cho từng tin.
 - [ ] Xây luồng báo cáo tin và trang quản trị tối thiểu để xem báo cáo, ẩn tin.
-- [ ] Quyết định cách xử lý tin demo cũ trong localStorage, thông báo rõ trước khi chuyển hoặc bỏ dữ liệu.
+- [x] Giữ nguyên tin demo cũ trong localStorage, không tự nhập vào DB hoặc xóa; hiển thị rõ chế độ demo / dữ liệu server.
 
 **Hoàn thành khi:** tài khoản A đăng tin, tài khoản B xem được trên trình duyệt khác; B không sửa/xóa được tin của A, kể cả khi gọi API trực tiếp; yêu thích và báo cáo được lưu đúng tài khoản.
 
@@ -105,14 +118,16 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 ## 6. Mô hình dữ liệu dự kiến
 
-Đây là thiết kế đề xuất cho bản trực tuyến, chưa được triển khai trong mã nguồn hiện tại.
+Các thực thể MVP dưới đây đã có trong migration `backend/migrations/001_initial.sql`; giao diện chưa sử dụng chúng. Đơn hàng, giỏ hàng và đánh giá sẽ thiết kế chi tiết ở giai đoạn sau.
 
 | Thực thể | Thông tin chính |
 | --- | --- |
-| User | ID, tên hiển thị, thông tin đăng nhập, liên hệ công khai, vai trò |
-| Listing | ID, chủ tin, tiêu đề, anime, nhân vật, danh mục, giá, tình trạng, khu vực, mô tả, trạng thái bán, thời điểm tạo/cập nhật |
+| User | UUID, email duy nhất, tên hiển thị, vai trò, thời điểm xác minh, password_hash cho tài khoản web |
+| API session | Bản băm token, tài khoản, thời hạn; CLI cấp token để thử API giai đoạn 2 |
+| Listing | UUID, ID chủ tin, tiêu đề, anime, nhân vật, danh mục, giá, tình trạng, khu vực, liên hệ, mô tả, nguồn gốc, còn hộp, lỗi, tồn kho, trạng thái/giữ chỗ, nhãn demo, thời điểm tạo/cập nhật/ẩn |
 | Listing details | Hãng, tỉ lệ, phụ kiện với figure; loại và kích thước với merchandise; loại đồ, size, số đo và món đi kèm với cosplay |
-| Listing image | ID, tin đăng, đường dẫn ảnh, thứ tự hiển thị |
+| Upload | UUID, chủ ảnh, khóa lưu trữ riêng tư, dung lượng, kích thước, thời điểm tạo |
+| Listing image | Liên kết tin với ảnh đã upload, thứ tự 0–2; ảnh chỉ thuộc một tin |
 | Favorite | Tài khoản và tin được lưu; không cho phép lưu trùng |
 | Report | Người báo cáo, tin bị báo cáo, lý do và trạng thái xử lý |
 

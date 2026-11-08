@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {PGlite} from '@electric-sql/pglite';
+import {migrate} from '../backend/database.mjs';
+import {createStorage,saveUpload} from '../backend/storage.mjs';
+import {writeListing} from '../backend/listings.mjs';
+import {createServer} from '../server.mjs';
+import sharp from 'sharp';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const directory=await mkdtemp(join(tmpdir(),'animarket-web-'));
+const engine=new PGlite(join(directory,'postgres'));
+const query=(client,sql,params)=>params===undefined ? client.exec(sql).then(results=>results.at(-1)) : client.query(sql,params);
+const db={query:(sql,params)=>query(engine,sql,params),transaction:fn=>engine.transaction(client=>fn({query:(sql,params)=>query(client,sql,params)}))};
+let server,browser;
+try {
+  await migrate(db);
+  const storage=await createStorage({STORAGE_DRIVER:'local',UPLOAD_DIR:join(directory,'uploads')});
+  server=createServer({db,storage,rateLimit:2000});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base=`http://127.0.0.1:${server.address().port}`;
+  browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome',headless:true});
+  const context=await browser.newContext({viewport:{width:1280,height:900}});
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const waitCount=async n=>{await page.waitForFunction(n=>document.querySelectorAll('.product-card').length===n,n);};
+  await page.goto(base);
+  await page.locator('#account-button').waitFor({state:'visible'});
+  await page.locator('#open-listing').click();
+  await page.locator('#account-switch').click();
+  await page.locator('#account-name').fill('Người bán kiểm thử');
+  await page.locator('#account-form [name=email]').fill('browser@example.test');
+  await page.locator('#account-password').fill('mat-khau-browser-123');
+  await page.locator('#account-submit').click();
+  await page.locator('#account-dialog').waitFor({state:'hidden'});
+  const user=(await db.query("SELECT id FROM users WHERE email='browser@example.test'")).rows[0];
+  assert.ok(user);
+  assert.ok((await context.cookies()).find(cookie=>cookie.name==='animarket_session').httpOnly);
+  assert.equal(await page.evaluate(()=>document.cookie.includes('animarket_session')),false);
+  await page.locator('#open-listing').click();
+  await page.locator('#listing-name').fill('Figure Luffy kiểm thử');
+  await page.locator('#listing-anime').fill('One Piece');
+  await page.locator('#listing-form [name=character]').fill('Luffy');
+  await page.locator('#listing-price').fill('350k');
+  await page.locator('#listing-form [name=condition]').selectOption('Còn mới');
+  await page.locator('#listing-form [name=location]').fill('Hà Nội');
+  await page.locator('#listing-form [name=contact]').fill('0901234567');
+  await page.locator('#listing-form [name=description]').fill('Figure kiểm thử đầy đủ hộp và phụ kiện, chưa bị hỏng.');
+  await page.locator('#listing-photos').setInputFiles(new URL('../assets/luffy-gear5.jpg',import.meta.url).pathname);
+  await page.waitForFunction(()=>document.querySelector('#photo-status').textContent==='1/3 ảnh đã chọn');
+  await page.locator('#submit-listing').click();
+  await page.locator('#listing-dialog').waitFor({state:'hidden'});
+  await waitCount(1);
+  const row=(await db.query('SELECT id,price,seller_id FROM listings')).rows[0];
+  assert.equal(row.price,350000);assert.equal(row.seller_id,user.id);
+  await page.reload();await waitCount(1);
+  assert.equal(await page.locator('#account-button').textContent(),'Người bán kiểm thử');
+  await page.locator('.favorite-button').click();
+  await page.waitForFunction(()=>document.querySelector('.favorite-button')?.getAttribute('aria-pressed')==='true');
+  await page.reload();await waitCount(1);
+  assert.equal(await page.locator('.favorite-button').getAttribute('aria-pressed'),'true');
+  await page.locator('.art-button').click();
+  await page.locator('[data-edit]').click();
+  await page.locator('#listing-price').fill('400k');
+  await page.locator('#submit-listing').click();
+  await page.locator('#listing-dialog').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.querySelector('.product-price')?.textContent.includes('400.000'));
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM uploads')).rows[0].n,1);
+  await page.locator('.art-button').click();await page.locator('[data-status]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-status]')?.textContent==='Mở bán lại');
+  await page.locator('[data-status]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-status]')?.textContent==='Đánh dấu đã bán');
+  await page.locator('#close-dialog').click();
+  const visitor=await browser.newContext();const visitorPage=await visitor.newPage();
+  await visitorPage.goto(base);await visitorPage.locator('.art-button').waitFor();await visitorPage.locator('.art-button').click();
+  assert.equal(await visitorPage.locator('[data-edit]').count(),0);
+  assert.match(await visitorPage.locator('.product-price').first().textContent(),/400.000/);
+  await visitor.close();
+  await page.locator('#account-button').click();await page.locator('#logout').click();
+  await page.waitForFunction(()=>document.querySelector('#account-button').textContent==='Đăng nhập');
+  await page.locator('#account-button').click();
+  // Chuyển từ tab đăng ký trở lại đăng nhập.
+  if ((await page.locator('#account-submit').textContent())!=='Đăng nhập') await page.locator('#account-switch').click();
+  await page.locator('#account-form [name=email]').fill('browser@example.test');
+  await page.locator('#account-password').fill('mat-khau-browser-123');await page.locator('#account-submit').click();
+  await page.locator('#account-dialog').waitFor({state:'hidden'});await waitCount(1);
+  // Phân trang và tìm kiếm dùng các tin thật trong DB tạm, ảnh qua storage thật.
+  const pixel=await sharp({create:{width:12,height:12,channels:3,background:'#ff0000'}}).png().toBuffer();
+  for(let i=0;i<21;i++) {
+    const image=await saveUpload(db,storage,user.id,pixel,'image/png');
+    await writeListing(db,user,null,{name:`Figure kiểm thử trang ${i}`,anime:'Naruto',character:'Naruto',category:'figure',price:100000+i,condition:'Còn mới',location:'Hà Nội',contact:'0901234567',description:'Sản phẩm kiểm thử phân trang và tìm kiếm trên cơ sở dữ liệu.',details:{},photos:[image.id]});
+  }
+  await page.reload();await waitCount(20);await page.locator('#next-page').click();await waitCount(2);
+  assert.match(await page.locator('#page-number').textContent(),/2 \/ 2/);
+  await page.locator('#search').fill('Luffy');await waitCount(1);
+  assert.equal(await page.locator('#pagination').isVisible(),false);
+  for(const width of [320,390,768,1280]) {
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Tràn ngang tại ${width}`);
+    await page.locator('#account-button').click();
+    assert.ok(await page.locator('#account-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth),`Dialog tràn tại ${width}`);
+    await page.locator('#close-account').click();
+  }
+  if(process.env.SCREENSHOT_PATH) await page.screenshot({path:process.env.SCREENSHOT_PATH,fullPage:true});
+  // Lỗi mạng không chuyển âm thầm về dữ liệu demo.
+  await page.route('**/api/listings?**',route=>route.abort());
+  await page.locator('#search').fill('Naruto');await page.locator('#api-error').waitFor({state:'visible'});await waitCount(0);
+  await page.unroute('**/api/listings?**');await page.locator('#retry-api').click();await waitCount(20);
+  await page.locator('#search').fill('Luffy');await waitCount(1);
+  await page.locator('.art-button').click();page.once('dialog',dialog=>dialog.accept());await page.locator('[data-delete]').click();
+  await waitCount(0);assert.equal((await db.query('SELECT id FROM listings WHERE id=$1',[row.id])).rows.length,0);
+  // Phiên hết hạn được xóa, người dùng vẫn đọc được tin công khai và đăng nhập lại.
+  await db.query("UPDATE api_sessions SET expires_at=now()-interval '1 day' WHERE user_id=$1",[user.id]);
+  await page.reload();await waitCount(20);
+  assert.equal(await page.locator('#account-button').textContent(),'Đăng nhập');
+  assert.deepEqual(errors,[]);
+  console.log('Đạt: đăng ký/đăng nhập/đăng xuất, cookie, đăng/sửa/đã bán/mở bán/xóa, ảnh, yêu thích, trình duyệt khác, phân trang, tìm kiếm, lỗi mạng, phiên hết hạn, bố cục 320–1280px.');
+} finally {
+  await browser?.close();
+  if(server) await new Promise(resolve=>server.close(resolve));
+  await engine.close();await rm(directory,{recursive:true,force:true});
+}

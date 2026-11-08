@@ -5,7 +5,7 @@
       "label": "AniMarket: Chạy web",
       "type": "process",
       "command": "node",
-      "args": ["server.mjs"],
+      "args": ["--env-file-if-exists=.env", "server.mjs"],
       "options": {
         "cwd": "${workspaceFolder}"
       },

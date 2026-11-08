@@ -6,6 +6,15 @@
   <meta name="description" content="Khám phá figure, merchandise và cosplay anime trên AniMarket. Mua bán đồ sưu tầm, tìm món còn thiếu và trao lại niềm đam mê.">
   <meta name="theme-color" content="#132d35">
   <title>AniMarket — Chợ đồ sưu tầm anime</title>
+  <script>
+    (() => {
+      let mode = "system";
+      try { mode = localStorage.getItem("animarket:theme") || "system"; } catch {}
+      if (!["light", "dark", "system"].includes(mode)) mode = "system";
+      document.documentElement.dataset.theme = mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
+      document.documentElement.dataset.themeMode = mode;
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -19,6 +28,8 @@
       <button type="button" id="view-mine">Tin của tôi</button>
     </nav>
     <div class="header-actions">
+      <button type="button" class="button button-outline" id="account-button" hidden>Đăng nhập</button>
+      <details class="theme-picker" id="theme-picker"><summary aria-label="Chọn giao diện sáng tối" title="Giao diện sáng tối"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg></summary><div class="theme-menu" role="group" aria-label="Chế độ giao diện"><span>Giao diện</span><button type="button" data-theme-mode="light" aria-pressed="false">☀ <span>Sáng</span><span class="theme-check" aria-hidden="true">✓</span></button><button type="button" data-theme-mode="dark" aria-pressed="false">☾ <span>Tối</span><span class="theme-check" aria-hidden="true">✓</span></button><button type="button" data-theme-mode="system" aria-pressed="true">◐ <span>Theo máy</span><span class="theme-check" aria-hidden="true">✓</span></button></div></details>
       <button class="saved-header" id="view-saved" type="button" aria-label="Xem tin yêu thích"><span aria-hidden="true">♡</span><span class="saved-header-label">Yêu thích</span></button>
       <button type="button" class="button button-primary" id="open-listing">＋ Đăng bán</button>
     </div>
@@ -43,9 +54,9 @@
     </section>
 
     <div class="category-strip" aria-label="Danh mục sản phẩm">
-      <button type="button" data-jump-category="figure"><span class="strip-icon" aria-hidden="true">✦</span><span><strong>Figure & mô hình</strong><small>Mảnh ghép cho bộ sưu tập</small></span><span aria-hidden="true">↗</span></button>
-      <button type="button" data-jump-category="merch"><span class="strip-icon" aria-hidden="true">◇</span><span><strong>Merchandise</strong><small>Mang nhân vật đi khắp nơi</small></span><span aria-hidden="true">↗</span></button>
-      <button type="button" data-jump-category="cosplay"><span class="strip-icon" aria-hidden="true">☆</span><span><strong>Cosplay</strong><small>Sẵn sàng cho lần hóa thân mới</small></span><span aria-hidden="true">↗</span></button>
+      <button type="button" class="discovery-card discovery-figure" data-jump-category="figure"><span class="strip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9M8 5.3l8 4.5"/></svg></span><span class="category-copy"><strong>Figure & mô hình</strong><small>Mảnh ghép cho bộ sưu tập</small></span><span class="category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></span></button>
+      <button type="button" class="discovery-card discovery-merch" data-jump-category="merch"><span class="strip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 13l2 2 4-4"/></svg></span><span class="category-copy"><strong>Merchandise</strong><small>Mang nhân vật đi khắp nơi</small></span><span class="category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></span></button>
+      <button type="button" class="discovery-card discovery-cosplay" data-jump-category="cosplay"><span class="strip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7c3-3 5 1 9 1s6-4 9-1l-1 8c-2 6-6 1-8 1s-6 5-8-1L3 7Z"/><path d="M6 10c2-1 3 0 4 2-2 1-3 1-4-2ZM18 10c-2-1-3 0-4 2 2 1 3 1 4-2Z"/></svg></span><span class="category-copy"><strong>Cosplay</strong><small>Hóa thân thành nhân vật bạn yêu</small></span><span class="category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></span></button>
     </div>
 
     <section id="market" class="market" aria-labelledby="market-title">
@@ -83,7 +94,10 @@
         <div class="filter-footer"><p>Khu vực hỗ trợ tìm không dấu. Có thể kết hợp các bộ lọc.</p><button type="button" class="button button-outline" id="clear-filters">Xóa bộ lọc</button></div>
       </fieldset>
       <div class="results-meta"><p id="result-count" aria-live="polite"></p><span>Nhiều vũ trụ · Chung đam mê</span></div>
+      <p id="connection-status" class="field-help" role="status"></p>
+      <div id="api-error" class="form-error" role="alert" hidden><span></span> <button type="button" id="retry-api">Thử lại</button></div>
       <div class="product-grid" id="product-grid"></div>
+      <div id="pagination" class="pagination" hidden><button type="button" class="button button-outline" id="previous-page">← Trang trước</button><span id="page-number" aria-live="polite"></span><button type="button" class="button button-outline" id="next-page">Trang sau →</button></div>
       <div class="empty-state" id="empty-state" hidden><span aria-hidden="true">✧</span><h3 id="empty-title">Chưa tìm thấy món phù hợp</h3><p id="empty-description">Thử từ khóa khác hoặc xem thêm các danh mục nhé.</p><button type="button" class="button button-dark" id="reset-filters">Xem tất cả tin</button></div>
     </section>
 
@@ -91,6 +105,22 @@
   </main>
   <footer><a class="footer-logo logo" href="./" aria-label="AniMarket trang chủ"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="currentColor"/><path d="M12 33 23 13h4l10 20h-7l-5-11-6 11Z" fill="#faf9f5"/><path d="m35 6 2.1 5.9L43 14l-5.9 2.1L35 22l-2.1-5.9L27 14l5.9-2.1Z" fill="#e76637"/></svg><span class="brand-name">ani<span>market</span></span></a><span>Chợ đồ sưu tầm dành cho người yêu anime.</span><a href="#hero-title">Lên đầu trang ↑</a></footer>
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <button type="button" class="close-dialog" id="close-account" aria-label="Đóng tài khoản">×</button>
+    <div id="account-guest">
+      <div class="form-heading"><h2 id="account-title">Đăng nhập</h2><p>Đăng nhập để đăng bán và lưu những món bạn yêu thích.</p></div>
+      <form id="account-form">
+        <label class="field" id="account-name-field" hidden>Tên hiển thị<input id="account-name" name="name" minlength="2" maxlength="50" autocomplete="nickname" disabled></label>
+        <label class="field">Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label class="field">Mật khẩu<input id="account-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" aria-describedby="password-help" required></label>
+        <p id="password-help" class="field-help">Mật khẩu từ 12 đến 128 ký tự.</p>
+        <p id="account-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions"><button class="button button-primary" id="account-submit" type="submit">Đăng nhập</button><button class="text-link" id="account-switch" type="button">Chưa có tài khoản? Đăng ký</button></div>
+      </form>
+    </div>
+    <div id="account-member" hidden><div class="form-heading"><h2>Tài khoản của bạn</h2><p id="account-display-name"></p></div><button type="button" class="button button-outline" id="logout">Đăng xuất</button></div>
+  </dialog>
 
   <dialog id="product-dialog" aria-labelledby="dialog-title"><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng chi tiết">×</button><div id="dialog-content"></div></dialog>
 
