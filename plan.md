@@ -49,6 +49,7 @@ Các hạng mục dưới đây được đối chiếu với mã nguồn và k�
 - Chat thời gian thực và thông báo đẩy.
 - Giỏ hàng, đặt hàng, thanh toán, ký quỹ và tích hợp vận chuyển.
 - Đánh giá sau giao dịch và xử lý tranh chấp.
+- Kiếm tiền từ đẩy tin, tin nổi bật và gói cửa hàng theo lộ trình tại mục 9; phí giao dịch chỉ triển khai khi có luồng giao dịch trong hệ thống.
 - Gợi ý cá nhân hóa, ứng dụng di động và mở rộng nhiều bộ anime.
 
 ## 5. Lộ trình thực hiện
@@ -144,3 +145,44 @@ Báo cáo: [tests/acceptance-stage1.md](tests/acceptance-stage1.md). Dữ liệu
 - Ảnh đầu vào cần tiếp tục được kiểm tra ở backend khi có chức năng upload, không chỉ dựa vào kiểm tra trên trình duyệt.
 - Dữ liệu mẫu không đại diện cho hàng đang bán. Thay ảnh tham chiếu bằng ảnh có quyền sử dụng trước khi phát hành công khai.
 - Chỉ mở rộng thanh toán, vận chuyển hoặc chat sau khi luồng đăng tin, tìm kiếm và liên hệ đã ổn định.
+
+## 9. Định hướng kiếm tiền sau MVP
+
+**Ghi nhận ngày 08/11/2026:** ưu tiên miễn phí đăng tin để xây cộng đồng và tạo giao dịch, sau đó thử nghiệm thu phí đẩy tin / tin nổi bật. Các hạng mục dưới đây là kế hoạch, chưa có trong bản hiện tại.
+
+### Thứ tự triển khai
+
+1. **Xây nguồn cung và người mua:** tập trung thử nghiệm ở một nhóm cụ thể, chẳng hạn figure anime đã qua sử dụng; đo lượng tin thực, người mua liên hệ và phản hồi bán được hàng. Chỉ thử thu phí khi đã có người mua truy cập thường xuyên và người bán thấy giá trị.
+2. **Đẩy tin và tin nổi bật:** cho người bán mua lượt đẩy tin hoặc vị trí quảng bá có thời hạn. Đây là nguồn thu ưu tiên vì chưa cần thu tiền hàng qua hệ thống.
+3. **Gói cửa hàng:** khi có shop hoạt động thường xuyên, cung cấp trang shop, hạn mức tin, lượt đẩy tin và thống kê theo gói tháng.
+4. **Phí giao dịch:** chỉ thu phần trăm trên đơn hoàn thành khi hệ thống có đặt hàng, thanh toán, xác nhận hoàn thành và xử lý tranh chấp. Luồng liên hệ trực tiếp qua điện thoại hiện tại chưa đủ để theo dõi và thu hoa hồng đáng tin cậy.
+5. **Quảng cáo tài trợ:** bổ sung khi có cộng đồng ổn định; đối tác có thể là shop figure, phụ kiện hoặc sự kiện cosplay.
+
+### Mức giá giả định để thử nghiệm
+
+Các mức dưới đây chỉ là giả thuyết ban đầu, chưa phải giá thị trường hoặc quyết định giá chính thức; cần kiểm chứng nhu cầu trước khi áp dụng.
+
+| Sản phẩm thu phí | Mức giá tham khảo nội bộ |
+| --- | --- |
+| Đẩy tin | 10.000đ/lần |
+| Tin nổi bật | 30.000đ/7 ngày |
+| Gói cửa hàng | 99.000đ/tháng, hạn mức tin và lượt đẩy tin sẽ chốt khi thử nghiệm |
+
+Ví dụ minh họa: 100 lượt đẩy tin và 20 gói cửa hàng/tháng tạo doanh thu 2.980.000đ/tháng, trước chi phí vận hành, quảng bá và các chi phí khác. Đây không phải dự báo doanh thu.
+
+### Nguyên tắc uy tín và nội dung trả phí
+
+- Không bán huy hiệu “uy tín”; tin trả phí phải ghi rõ “Được tài trợ”.
+- Xác minh số điện thoại chỉ chứng minh quyền sử dụng số điện thoại, không bảo đảm giao dịch an toàn.
+- Hồ sơ uy tín của người mua và người bán phải dựa trên giao dịch được hệ thống ghi nhận, đánh giá hai chiều và kết quả xử lý tranh chấp; tự đánh dấu tin “đã bán” không được tính là đơn hoàn thành.
+- Chỉ các bên trong đơn hoàn thành được đánh giá, mỗi bên một lần; hiển thị cả điểm và số lượt đánh giá. Người mới hiển thị “Chưa đủ dữ liệu”.
+- Báo cáo chưa được kiểm tra không tự động làm giảm uy tín; cần bằng chứng và cơ chế khiếu nại.
+
+### Checklist trước khi thử thu phí
+
+- [ ] Hoàn thành MVP trực tuyến và ghi nhận số liệu về tin đăng, lượt liên hệ, phản hồi bán được hàng.
+- [ ] Chốt cách đẩy tin, vị trí / số lượng tin tài trợ, thời hạn hiển thị và quyền lợi từng gói.
+- [ ] Xây thanh toán dịch vụ quảng bá, lưu đơn dịch vụ và xác nhận thanh toán ở máy chủ; chỉ kích hoạt quyền lợi khi thanh toán được xác nhận.
+- [ ] Hiển thị giá, thời hạn, điều kiện sử dụng và chính sách hoàn tiền trước khi mua.
+- [ ] Kiểm tra thanh toán thất bại, thông báo thanh toán lặp, hết hạn và hủy / ẩn tin đang quảng bá.
+- [ ] Đo lượt mua, lượt xem / liên hệ từ tin quảng bá, tỷ lệ mua lại và doanh thu sau chi phí để quyết định điều chỉnh giá hoặc mở rộng.
