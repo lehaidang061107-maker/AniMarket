@@ -1,66 +1,78 @@
-# Bài 01 — Chạy trang khám phá AniMarket
+# AniMarket
 
-Đây là bản web học tập chạy cục bộ. Không cần cài thêm thư viện hoặc tài khoản. Các sản phẩm, tên anime, người bán và hình vẽ đều là minh họa. Chưa có đăng nhập, đăng bán, nhắn tin hoặc giao dịch thật.
+AniMarket là website mua bán đồ sưu tầm dành cho cộng đồng yêu anime, gồm figure, merchandise và trang phục cosplay. Phiên bản hiện tại tập trung vào One Piece, cho phép khám phá sản phẩm và trải nghiệm đăng bán ngay trên trình duyệt.
 
-## Mở và làm việc trong VS Code
+Dự án đang ở giai đoạn prototype chạy cục bộ. Tin đăng và mục yêu thích được lưu bằng `localStorage`, chưa có tài khoản hoặc cơ sở dữ liệu dùng chung.
 
-1. Mở file AniMarket.code-workspace bằng VS Code. Nếu được hỏi có tin tưởng mã trong thư mục không, bạn có thể xem các file trước rồi chọn tin tưởng để chạy dự án do mình và bạn đang xây.
-2. Cột Explorer bên trái hiển thị toàn bộ file của dự án.
-3. Chọn menu Terminal → New Terminal. Terminal mới mở tại thư mục AniMarket.
-4. Gõ `node server.mjs`, nhấn Enter rồi mở http://127.0.0.1:5173 trong trình duyệt.
-5. Bạn cũng có thể chọn Terminal → Run Task → AniMarket: Chạy web thay cho bước 3–4. Chỉ chạy một máy chủ tại một thời điểm.
-6. Mở index.html để sửa nội dung, style.css để sửa giao diện, app.js để sửa dữ liệu và chức năng. Lưu Ctrl+S, quay lại trình duyệt và tải lại bằng Ctrl+R.
+## Tính năng
 
-## 1. Chạy web
+- Khám phá 12 tin mẫu One Piece thuộc ba danh mục: Figure, Merchandise và Cosplay.
+- Tìm kiếm theo tên món đồ, nhân vật hoặc danh mục, hỗ trợ tiếng Việt không dấu.
+- Lọc theo danh mục, yêu thích hoặc tin của tôi; sắp xếp theo tin mới và giá bán.
+- Xem chi tiết sản phẩm, ảnh, tình trạng, khu vực và thông tin người bán.
+- Đăng bán với thông tin riêng cho từng danh mục và 1–3 ảnh sản phẩm.
+- Thu nhỏ và nén ảnh ngay trên thiết bị trước khi lưu.
+- Xóa tin của mình sau khi xác nhận; bấm số điện thoại trong chi tiết tin để liên hệ nếu có.
+- Giao diện thích ứng với máy tính và điện thoại.
 
-1. Mở PowerShell hoặc Terminal.
-2. Nhập dòng sau rồi nhấn Enter:
+## Công nghệ
 
-```powershell
-cd "D:\AniMarket"
-```
-
-3. Nhập lệnh:
-
-```powershell
-node server.mjs
-```
-
-4. Giữ cửa sổ Terminal mở. Vào trình duyệt, mở http://127.0.0.1:5173.
-5. Để dừng, quay về Terminal và nhấn Ctrl+C.
-
-Nếu cổng 5173 đang được dùng, kiểm tra trang web trước; có thể server đã chạy ở một Terminal khác.
-
-## 2. Hiểu các file
-
-| File | Nhiệm vụ |
+| Thành phần | Công nghệ |
 | --- | --- |
-| index.html | Khung trang, thanh tìm kiếm, nút danh mục, vùng danh sách |
-| style.css | Màu, kiểu chữ, bố cục, giao diện điện thoại |
-| app.js | Dữ liệu mẫu, lọc, sắp xếp, yêu thích, xem chi tiết |
-| server.mjs | Phục vụ các file trên địa chỉ localhost |
+| Giao diện | HTML5, CSS3 |
+| Xử lý phía trình duyệt | JavaScript thuần, ES Modules |
+| Lưu trữ cục bộ | Browser localStorage |
+| Máy chủ phục vụ file | Node.js với các module tích hợp `node:http`, `node:fs/promises` |
 
-## 3. Kiểm tra bằng thao tác thật
+Dự án không cần cài thư viện bên ngoài và không có bước build.
 
-- Ban đầu có 12 tin đăng; mỗi danh mục có 4 tin.
-- Bấm Cosplay: chỉ còn 4 tin cosplay.
-- Nhập "toc gia": tìm được tóc giả dù không gõ dấu.
-- Chọn giá thấp đến cao: giá tăng dần.
-- Bấm trái tim trên một món; bật Chỉ xem yêu thích.
-- Tải lại trang: món đã lưu vẫn còn nếu trình duyệt cho phép localStorage.
-- Bấm tên hoặc ảnh: mở chi tiết; nhấn Escape hoặc nút × để đóng.
-- Nhập chuỗi không có kết quả: hiện trạng thái rỗng và nút Xóa bộ lọc.
-- Thu nhỏ trình duyệt: danh sách chuyển từ 4 sang 3 rồi 2 cột.
+## Chạy dự án
 
-## 4. Bài sửa code đầu tiên
+Cần cài Node.js và sử dụng trình duyệt hiện đại hỗ trợ JavaScript Modules, `localStorage` và phần tử `<dialog>`.
 
-1. Mở thư mục dự án trong trình soạn thảo, ví dụ VS Code.
-2. Mở index.html, tìm câu "Món đồ cũ." trong thẻ h1.
-3. Đổi thành "Góc anime của bạn." rồi lưu bằng Ctrl+S.
-4. Quay lại trình duyệt, nhấn Ctrl+R. Tiêu đề mới sẽ xuất hiện.
-5. Mở app.js, tìm sản phẩm có id:12, đổi price:650000 thành price:550000.
-6. Lưu, tải lại trang và kiểm tra giá. Giá dùng số nguyên VND, không thêm dấu chấm hoặc chữ đ vào dữ liệu.
+1. Tải hoặc clone mã nguồn, mở thư mục `AniMarket` trong terminal.
+2. Khởi động máy chủ:
 
-## 5. Tiếp theo
+   ```sh
+   node server.mjs
+   ```
 
-Học cấu trúc HTML → bố cục CSS → dữ liệu và sự kiện JavaScript → form đăng bán → máy chủ, cơ sở dữ liệu và tài khoản. Mỗi bước sẽ làm một phần nhỏ rồi kiểm tra trực tiếp trên trình duyệt.
+3. Truy cập [http://127.0.0.1:5173](http://127.0.0.1:5173).
+
+Nhấn `Ctrl+C` trong terminal để dừng máy chủ. Sau khi sửa mã nguồn, lưu file và tải lại trang. Nếu cổng 5173 đang được sử dụng, dừng máy chủ cũ trước khi chạy lại.
+
+Nếu dùng VS Code, có thể mở `AniMarket.code-workspace` và chọn **Terminal → Run Task → AniMarket: Chạy web**.
+
+## Cấu trúc dự án
+
+```text
+AniMarket/
+├── assets/                  # Ảnh sản phẩm và sources.json ghi nguồn ảnh
+├── .vscode/tasks.json       # Tác vụ chạy web trong VS Code
+├── AniMarket.code-workspace
+├── index.html               # Cấu trúc trang và form đăng bán
+├── style.css                # Giao diện và bố cục responsive
+├── app.js                   # Tìm kiếm, lọc, yêu thích, chi tiết và đăng tin
+├── catalog.mjs              # Dữ liệu sản phẩm mẫu
+├── listing-store.mjs        # Kiểm tra dữ liệu và lưu/xóa tin cục bộ
+├── server.mjs               # Máy chủ phục vụ file trên localhost
+├── README.md                # Giới thiệu và hướng dẫn chạy
+├── plan.md                  # Phạm vi và lộ trình phát triển
+└── BAI-02.md                # Bài thực hành đăng tin và xử lý ảnh
+```
+
+## Giới hạn hiện tại
+
+- Tin và ảnh chỉ có trên trình duyệt và địa chỉ web đã dùng để đăng; chưa chia sẻ được cho người khác. Đổi giữa `localhost` và `127.0.0.1`, đổi cổng hoặc xóa dữ liệu trình duyệt sẽ làm thay đổi dữ liệu nhìn thấy.
+- Mỗi trình duyệt lưu tối đa 20 tin. Mỗi tin nhận 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh đầu vào; khả năng lưu thực tế còn phụ thuộc dung lượng `localStorage`.
+- Giá bán phải là số nguyên từ 1.000 đến 100.000.000 VNĐ. Form hiện chỉ hỗ trợ anime One Piece.
+- Chưa có đăng nhập, sửa tin, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
+- Sản phẩm, giá và thông tin người bán trong danh mục mẫu phục vụ minh họa, không phải tin giao dịch thật.
+
+## Hướng phát triển
+
+Hoàn thiện quản lý tin đăng, bổ sung tài khoản, API và cơ sở dữ liệu để người dùng chia sẻ tin trên cùng hệ thống. Xem các giai đoạn và tiêu chí hoàn thành tại [plan.md](plan.md).
+
+## Nguồn ảnh
+
+Nguồn ảnh được ghi tại [assets/sources.json](assets/sources.json). Ảnh hiện dùng để tham chiếu cho bản demo cục bộ; khi triển khai công khai hoặc thương mại cần dùng ảnh của người bán hoặc ảnh đã được cấp quyền phù hợp.
