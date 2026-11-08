@@ -7,19 +7,19 @@ const SELECT = `SELECT l.*, u.display_name AS seller_name,
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',i.upload_id,'url','/uploads/'||p.storage_key) ORDER BY i.position)
  FROM listing_images i JOIN uploads p ON p.id=i.upload_id WHERE i.listing_id=l.id),'[]'::jsonb) AS images
  FROM listings l JOIN users u ON u.id=l.seller_id`;
-export function serialize(row) {
+function serialize(row,user) {
   return {id:row.id,sellerId:row.seller_id,seller:row.seller_name,name:row.name,anime:row.anime,character:row.character,category:row.category,price:row.price,
-    condition:row.condition,location:row.location,contact:row.status === 'sold' ? null : row.contact,description:row.description,details:row.details,
+    condition:row.condition,location:row.location,contact:row.status === 'sold' && row.seller_id !== user?.id ? null : row.contact,description:row.description,details:row.details,
     authenticity:row.authenticity,hasBox:row.has_box,defects:row.defects,stock:row.stock,status:row.status,reservedUntil:row.reserved_until,
     isDemo:row.is_demo,images:row.images,photos:row.images.map(image => image.url),createdAt:row.created_at,updatedAt:row.updated_at};
 }
 export async function expireReservations(db) {
   await db.query("UPDATE listings SET status='active',reserved_until=NULL,updated_at=now() WHERE status='reserved' AND reserved_until <= now()");
 }
-export async function getListing(db,id) {
+export async function getListing(db,id,user) {
   const {rows:[row]} = await db.query(`${SELECT} WHERE l.id=$1 AND l.hidden_at IS NULL`,[id]);
   if (!row) notFound();
-  return serialize(row);
+  return serialize(row,user);
 }
 export async function listListings(db,f,user) {
   const values = [], where = ['l.hidden_at IS NULL'];
@@ -39,7 +39,7 @@ export async function listListings(db,f,user) {
     const {rows:[count]} = await client.query(`SELECT count(*)::int AS total FROM listings l WHERE ${condition}`,values);
     const pagination = [...values,f.limit,(f.page-1)*f.limit];
     const {rows} = await client.query(`${SELECT} WHERE ${condition} ORDER BY ${order} LIMIT $${values.length+1} OFFSET $${values.length+2}`,pagination);
-    return {items:rows.map(serialize),page:f.page,limit:f.limit,total:count.total};
+    return {items:rows.map(row=>serialize(row,user)),page:f.page,limit:f.limit,total:count.total};
   });
 }
 export async function writeListing(db,user,id,input,{demo=false}={}) {
@@ -72,7 +72,7 @@ export async function writeListing(db,user,id,input,{demo=false}={}) {
     await client.query('DELETE FROM listing_images WHERE listing_id=$1',[listingId]);
     for(const [position,photo] of l.photos.entries()) await client.query('INSERT INTO listing_images(listing_id,upload_id,position) VALUES ($1,$2,$3)',[listingId,photo,position]);
   });
-  return getListing(db,listingId);
+  return getListing(db,listingId,user);
 }
 export async function deleteListing(db,user,id) {
   await db.transaction(async client=>{

@@ -69,15 +69,48 @@ try {
   await page.locator('#listing-dialog').waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.querySelector('.product-price')?.textContent.includes('400.000'));
   assert.equal((await db.query('SELECT count(*)::int AS n FROM uploads')).rows[0].n,1);
+  // Upload lỗi phải báo rõ, giữ form và cho thử lại.
+  await page.locator('.art-button').click();await page.locator('[data-edit]').click();
+  await page.locator('#listing-photos').setInputFiles(new URL('../assets/anya-nendoroid.jpg',import.meta.url).pathname);
+  await page.waitForFunction(()=>document.querySelector('#photo-status').textContent==='2/3 ảnh đã chọn');
+  let pendingUpload;
+  await page.route('**/api/uploads',route=>{pendingUpload=route;});
+  await page.locator('#submit-listing').click();
+  await page.waitForFunction(()=>document.querySelector('#submit-listing').disabled);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#listing-dialog').isVisible(),true);
+  // Playwright đợi tới khi yêu cầu đã tới interceptor trước khi hủy nó.
+  while(!pendingUpload) await new Promise(resolve=>setTimeout(resolve,10));
+  await pendingUpload.abort();await page.locator('#form-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#form-error').textContent(),/Không kết nối được máy chủ/);
+  assert.equal(await page.locator('#listing-dialog').isVisible(),true);
+  await page.unroute('**/api/uploads');await page.locator('#submit-listing').click();
+  await page.locator('#listing-dialog').waitFor({state:'hidden'});await waitCount(1);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM uploads')).rows[0].n,2);
+  await Promise.all([page.waitForResponse(r=>r.url().includes('/api/listings?') && r.url().includes('status=active')),page.locator('#filter-status').selectOption('active')]);
   await page.locator('.art-button').click();await page.locator('[data-status]').click();
   await page.waitForFunction(()=>document.querySelector('[data-status]')?.textContent==='Mở bán lại');
-  await page.locator('[data-status]').click();
+  await waitCount(0);
+  assert.match(await page.locator('#result-count').textContent(),/^0 tin/);
+  // Chủ tin vẫn sửa được tin đã bán, không phải nhập lại điện thoại.
+  await page.locator('[data-edit]').click();
+  assert.equal(await page.locator('#listing-form [name=contact]').inputValue(),'0901234567');
+  await page.locator('#submit-listing').click();await page.locator('#listing-dialog').waitFor({state:'hidden'});await waitCount(1);
+  await page.locator('.art-button').click();await page.locator('[data-status]').click();
   await page.waitForFunction(()=>document.querySelector('[data-status]')?.textContent==='Đánh dấu đã bán');
   await page.locator('#close-dialog').click();
   const visitor=await browser.newContext();const visitorPage=await visitor.newPage();
   await visitorPage.goto(base);await visitorPage.locator('.art-button').waitFor();await visitorPage.locator('.art-button').click();
   assert.equal(await visitorPage.locator('[data-edit]').count(),0);
   assert.match(await visitorPage.locator('.product-price').first().textContent(),/400.000/);
+  // Tab / Escape phải tác động lên cửa sổ tài khoản ở trên hộp chi tiết.
+  await visitorPage.locator('[data-save-detail]').click();
+  await visitorPage.locator('#account-dialog').waitFor({state:'visible'});
+  await visitorPage.keyboard.press('Tab');
+  assert.ok(await visitorPage.evaluate(()=>document.querySelector('#account-dialog').contains(document.activeElement)));
+  await visitorPage.keyboard.press('Escape');
+  assert.equal(await visitorPage.locator('#account-dialog').isVisible(),false);
+  assert.equal(await visitorPage.locator('#product-dialog').isVisible(),true);
   await visitor.close();
   await page.locator('#account-button').click();await page.locator('#logout').click();
   await page.waitForFunction(()=>document.querySelector('#account-button').textContent==='Đăng nhập');
@@ -85,8 +118,20 @@ try {
   // Chuyển từ tab đăng ký trở lại đăng nhập.
   if ((await page.locator('#account-submit').textContent())!=='Đăng nhập') await page.locator('#account-switch').click();
   await page.locator('#account-form [name=email]').fill('browser@example.test');
+  await page.route('**/api/me/favorites',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Database tạm bận'}})}));
   await page.locator('#account-password').fill('mat-khau-browser-123');await page.locator('#account-submit').click();
   await page.locator('#account-dialog').waitFor({state:'hidden'});await waitCount(1);
+  await page.locator('#api-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#api-error').textContent(),/Đã đăng nhập nhưng chưa tải được yêu thích/);
+  assert.equal(await page.locator('#account-button').textContent(),'Người bán kiểm thử');
+  await page.unroute('**/api/me/favorites');await page.locator('#retry-api').click();
+  await page.waitForFunction(()=>document.querySelector('.favorite-button')?.getAttribute('aria-pressed')==='true');
+  await page.locator('#api-error').waitFor({state:'hidden'});
+  // Kết nối ban đầu lỗi rồi thử lại phải phục hồi cả tài khoản và quyền tin.
+  await page.route('**/api/me',route=>route.abort());await page.reload();await page.locator('#api-error').waitFor({state:'visible'});
+  await page.unroute('**/api/me');await page.locator('#retry-api').click();await waitCount(1);
+  assert.equal(await page.locator('#account-button').textContent(),'Người bán kiểm thử');
+  assert.equal(await page.locator('.own-badge').count(),1);
   // Phân trang và tìm kiếm dùng các tin thật trong DB tạm, ảnh qua storage thật.
   const pixel=await sharp({create:{width:12,height:12,channels:3,background:'#ff0000'}}).png().toBuffer();
   for(let i=0;i<21;i++) {

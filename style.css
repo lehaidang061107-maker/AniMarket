@@ -508,9 +508,7 @@ legend>span,.field>span { color:var(--orange); }
 #account-submit { white-space:nowrap; }
 #account-display-name { overflow-wrap:anywhere; }
 .pagination { display:flex; justify-content:center; align-items:center; gap:16px; margin-top:28px; }
-.pagination[hidden] { display:none; }
 #connection-status { margin:0 0 16px; }
-button:disabled { cursor:wait; opacity:.6; }
 @media(max-width:600px) {
   .header { flex-wrap:wrap; }
   .header-actions { flex-wrap:wrap; justify-content:flex-end; }

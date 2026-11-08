@@ -38,7 +38,9 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120}
     if(!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/uploads/')) return false;
     const requestId=randomUUID(); response.setHeader('X-Request-Id',requestId);
     try {
-      rate(`ip:${request.socket.remoteAddress}`,rateLimit);
+      // Một trang có thể tải 20–60 ảnh; tách khỏi ngân sách gọi API.
+      const isImage=url.pathname.startsWith('/uploads/');
+      rate(`${isImage ? 'image' : 'ip'}:${request.socket.remoteAddress}`,isImage ? rateLimit*5 : rateLimit);
       if(!db || !storage) throw new ApiError(503,'BACKEND_NOT_CONFIGURED','Backend chưa được cấu hình. Xem docs/backend.md.');
       const path=url.pathname, method=request.method;
       if(!['GET','HEAD','POST','PATCH','DELETE','PUT'].includes(method)) {
@@ -111,7 +113,7 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120}
       const [,id,action]=match;
       if(!action && method==='GET') {
         await expireReservations(db);
-        json(response,200,{listing:await getListing(db,id)});return true;
+        json(response,200,{listing:await getListing(db,id,user)});return true;
       }
       if(!action && method==='PATCH') {
         json(response,200,{listing:await writeListing(db,user,id,await readJson(request))});return true;

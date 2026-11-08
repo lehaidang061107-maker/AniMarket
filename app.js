@@ -6,16 +6,15 @@ import { filterProducts, priceRangeError } from "./market-filters.mjs";
 
 // Chỉ dùng demo cục bộ khi server xác nhận chưa cấu hình backend.
 let backendMode = true;
-let startupError = "";
 try { await api('/api/health'); }
 catch (error) {
   if (error.code === 'BACKEND_NOT_CONFIGURED') backendMode = false;
-  else startupError = error.message || 'Không kết nối được máy chủ.';
 }
 let account = null, remoteProducts = [], remoteTotal = 0, remotePage = 1;
 let metadata = {anime:[],categories:[]};
 let remoteTimer, remoteRequest = 0, remoteController;
-let uploadedPhotos = new Map();
+const uploadedPhotos = new Map();
+let accountSyncError = "", connecting = false;
 let mutationBusy = false;
 const productId = value => backendMode ? value : Number(value);
 
@@ -36,6 +35,7 @@ const animeFilter = $("#filter-anime");
 const statusFilter = $("#filter-status");
 const detailDialog = $("#product-dialog");
 const listingDialog = $("#listing-dialog");
+const accountDialog = $("#account-dialog");
 const listingForm = $("#listing-form");
 const photoInput = $("#listing-photos");
 const submitButton = $("#submit-listing");
@@ -284,6 +284,7 @@ function openListingForm() {
   if (readingPhotos || (backendMode && !ensureAccount())) return;
   editingId = null;
   listingForm.reset();
+  uploadedPhotos.clear();
   if (backendMode) {
     listingForm.elements.namedItem('seller').value = account.display_name;
     listingForm.elements.namedItem('seller').readOnly = true;
@@ -308,7 +309,13 @@ document.querySelectorAll("[data-category]").forEach(button => button.addEventLi
 document.querySelectorAll("[data-jump-category]").forEach(button => button.addEventListener("click", () => {
   resetFilters(); setCategory(button.dataset.jumpCategory); renderProducts(); scrollToMarket();
 }));
-document.querySelectorAll("[data-open-product]").forEach(button => button.addEventListener("click", () => backendMode ? (resetFilters(), searchInput.value = catalog.find(item=>item.id===Number(button.dataset.openProduct))?.character || '', renderProducts(), scrollToMarket()) : showDetails(Number(button.dataset.openProduct))));
+document.querySelectorAll("[data-open-product]").forEach(button => button.addEventListener("click", () => {
+  const id = Number(button.dataset.openProduct);
+  if (!backendMode) { showDetails(id); return; }
+  resetFilters();
+  searchInput.value = catalog.find(item=>item.id===id)?.character || '';
+  renderProducts(); scrollToMarket();
+}));
 $("#view-saved").addEventListener("click", () => { resetFilters(); savedOnly.checked = true; renderProducts(); scrollToMarket(); });
 $("#view-mine").addEventListener("click", () => { resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket(); });
 $("#reset-filters").addEventListener("click", () => { resetFilters(); renderProducts(); searchInput.focus(); });
@@ -356,6 +363,7 @@ detailDialog.addEventListener("click", async event => {
       } else myListings = repository.setStatus(id, currentProduct.status === "sold" ? "active" : "sold");
       if (!backendMode) renderProducts(); else paintProducts();
       showDetails(id);
+      if (backendMode) renderProducts({page:remotePage});
       detailDialog.querySelector("[data-status]").focus({ preventScroll:true });
       notify("Đã cập nhật trạng thái tin.");
     } catch (error) { handleApiError(error); }
@@ -396,7 +404,6 @@ detailDialog.addEventListener("click", async event => {
 });
 $("#open-listing").addEventListener("click", openListingForm);
 document.querySelectorAll("[data-open-listing]").forEach(button => button.addEventListener("click", openListingForm));
-listingDialog.addEventListener('cancel',event=>{if(readingPhotos) event.preventDefault();});
 $("#close-listing").addEventListener("click", () => listingDialog.close());
 $("#cancel-listing").addEventListener("click", () => listingDialog.close());
 $("#listing-category").addEventListener("change", updateCategoryFields);
@@ -455,6 +462,7 @@ listingForm.addEventListener("submit", async event => {
       await api(editingId ? `/api/listings/${editingId}` : '/api/listings',{method:editingId ? 'PATCH' : 'POST',body});
       await refreshMetadata().catch(()=>{});
     } else myListings = repository[editingId === null ? "add" : "update"](...(editingId === null ? [] : [editingId]), draft);
+    uploadedPhotos.clear();
     listingForm.reset(); updatePricePreview(); pendingPhotos = []; renderPhotoPreviews(); updateCategoryFields();
     listingDialog.close(); resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket();
     notify(editingId === null ? "Đã đăng tin. Bạn có thể xem trong Tin của tôi." : "Đã lưu thay đổi tin đăng.");
@@ -618,7 +626,7 @@ imageDialog.addEventListener("keydown", event => {
 });
 // Đóng một lớp mỗi lần, kể cả khi zoom đang nằm trên hộp chi tiết.
 document.addEventListener("keydown", event => {
-  const top = [imageDialog, listingDialog, detailDialog].find(dialog => dialog.open);
+  const top = [accountDialog, imageDialog, listingDialog, detailDialog].find(dialog => dialog.open);
   if (!top) return;
   if (event.key === "Tab") {
     const controls = [...top.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
@@ -634,10 +642,11 @@ document.addEventListener("keydown", event => {
   }
   if (event.key !== "Escape") return;
   event.preventDefault(); event.stopImmediatePropagation();
-  top.close();
+  if (canCloseDialog(top)) top.close();
 }, true);
-for (const dialog of [imageDialog, detailDialog, listingDialog]) {
-  dialog.addEventListener("cancel", event => { event.preventDefault(); dialog.close(); });
+function canCloseDialog(dialog) { return dialog !== listingDialog || !readingPhotos; }
+for (const dialog of [accountDialog, imageDialog, detailDialog, listingDialog]) {
+  dialog.addEventListener("cancel", event => { event.preventDefault(); if (canCloseDialog(dialog)) dialog.close(); });
   let startedOnBackground = false;
   const isBackground = event => {
     if (dialog === imageDialog) return event.target === dialog || event.target === zoomViewport;
@@ -646,7 +655,7 @@ for (const dialog of [imageDialog, detailDialog, listingDialog]) {
   };
   dialog.addEventListener("pointerdown", event => { startedOnBackground = isBackground(event); });
   dialog.addEventListener("click", event => {
-    if (startedOnBackground && isBackground(event)) dialog.close();
+    if (startedOnBackground && isBackground(event) && canCloseDialog(dialog)) dialog.close();
     startedOnBackground = false;
   });
 }
@@ -687,7 +696,7 @@ applyTheme();
 
 async function handleApiError(error) {
   if (backendMode && error.status === 401) {
-    account = null; savedIds.clear(); uploadedPhotos.clear(); updateAccount();
+    account = null; savedIds.clear(); uploadedPhotos.clear(); accountSyncError=''; updateAccount();
     try { await api('/api/auth/logout',{method:'POST'}); } catch {}
     detailDialog.close(); listingDialog.close();
     openAccount();
@@ -707,7 +716,8 @@ async function refreshMetadata() { metadata = await api('/api/catalog'); }
 async function loadRemoteProducts() {
   const version = ++remoteRequest;
   remoteController = new AbortController();
-  $('#api-error').hidden = true;
+  showApiError();
+  grid.removeAttribute('aria-busy');
   const error = priceRangeError(minPrice.value,maxPrice.value);
   if (error) { remoteProducts=[];remoteTotal=0;paintProducts();$('#pagination').hidden=true;return; }
   if ((savedOnly.checked || mineOnly.checked) && !account) {
@@ -732,22 +742,14 @@ async function loadRemoteProducts() {
   } catch(error) {
     if (version !== remoteRequest || error.name==='AbortError') return;
     remoteProducts=[];remoteTotal=0;paintProducts();$('#pagination').hidden=true;
-    $('#api-error span').textContent=error.message || 'Không kết nối được máy chủ.';$('#api-error').hidden=false;
+    showApiError(error.message || 'Không kết nối được máy chủ.');
     $('#empty-state').hidden=true;
     if (error.status===401) handleApiError(error);
   } finally { if (version===remoteRequest) grid.removeAttribute('aria-busy'); }
 }
-$('#retry-api').addEventListener('click',async()=>{
-  try {
-    await refreshMetadata();
-    $('#connection-status').textContent='Tin đăng được lưu trên AniMarket và chia sẻ giữa các thiết bị.';
-    renderProducts({page:remotePage});
-  }
-  catch(error) {handleApiError(error);}
-});
+$('#retry-api').addEventListener('click',()=>connectBackend({page:remotePage}));
 $('#previous-page').addEventListener('click',()=>renderProducts({page:remotePage-1}));
 $('#next-page').addEventListener('click',()=>renderProducts({page:remotePage+1}));
-const accountDialog=$('#account-dialog');
 let registering=false;
 function updateAccount() {
   $('#account-button').hidden=!backendMode;
@@ -780,35 +782,60 @@ $('#account-form').addEventListener('submit',async event=>{
   try {
     const body=Object.fromEntries(new FormData(event.currentTarget));
     const result=await api(registering ? '/api/auth/register' : '/api/auth/login',{method:'POST',body});
-    account=result.user;uploadedPhotos.clear();event.target.reset();updateAccount();accountDialog.close();
-    savedIds=new Set((await api('/api/me/favorites')).ids);
+    account=result.user;savedIds.clear();uploadedPhotos.clear();event.target.reset();updateAccount();accountDialog.close();
+    await refreshFavorites();
     renderProducts();notify(registering ? 'Đã tạo tài khoản. Bạn có thể đăng bán ngay.' : 'Đã đăng nhập.');
-  } catch(error) {$('#account-error').textContent=error.message;$('#account-error').hidden=false;}
+  } catch(error) {openAccount();$('#account-error').textContent=error.message;$('#account-error').hidden=false;}
   finally {$('#account-submit').disabled=false;$('#account-switch').disabled=false;}
 });
 $('#logout').addEventListener('click',async()=>{
   $('#logout').disabled=true;
   try {
     await api('/api/auth/logout',{method:'POST'});
-    account=null;savedIds.clear();uploadedPhotos.clear();updateAccount();detailDialog.close();listingDialog.close();accountDialog.close();renderProducts();notify('Đã đăng xuất.');
+    account=null;savedIds.clear();uploadedPhotos.clear();accountSyncError='';showApiError();updateAccount();detailDialog.close();listingDialog.close();accountDialog.close();renderProducts();notify('Đã đăng xuất.');
   } catch(error) {handleApiError(error);}
   finally {$('#logout').disabled=false;}
 });
-if (backendMode) {
+function showApiError(message='') {
+  const messages=[accountSyncError,message].filter(Boolean);
+  $('#api-error span').textContent=messages.join(' ');
+  $('#api-error').hidden=!messages.length;
+}
+async function refreshFavorites() {
+  savedIds.clear();accountSyncError='';
+  if (account) {
+    try {savedIds=new Set((await api('/api/me/favorites')).ids);}
+    catch(error) {
+      if (error.status===401) throw error;
+      accountSyncError='Đã đăng nhập nhưng chưa tải được yêu thích. Bấm Thử lại để đồng bộ.';
+    }
+  }
+  showApiError();
+}
+async function connectBackend({page=1}={}) {
+  if (connecting) return;
+  connecting=true;$('#retry-api').disabled=true;
   $('#connection-status').textContent='Đang kết nối với AniMarket…';
-  $('.storage-note').textContent='Tin và ảnh được lưu trên AniMarket. Số điện thoại sẽ hiển thị khi tin còn bán.';
   try {
-    // Xóa cookie hết hạn trước khi tải dữ liệu công khai.
-    try { account=(await api('/api/me')).user; }
-    catch(error) {if(error.status===401) await api('/api/auth/logout',{method:'POST'});else throw error;}
-    if (account) savedIds=new Set((await api('/api/me/favorites')).ids);
+    const previousAccountId=account?.id;
+    try {account=(await api('/api/me')).user;}
+    catch(error) {
+      if(error.status!==401) throw error;
+      account=null;await api('/api/auth/logout',{method:'POST'});
+    }
+    if (previousAccountId!==account?.id) uploadedPhotos.clear();
+    await refreshFavorites();
     await refreshMetadata();
     $('#connection-status').textContent='Tin đăng được lưu trên AniMarket và chia sẻ giữa các thiết bị.';
-    updateAccount();renderProducts();
+    updateAccount();renderProducts({page});
   } catch(error) {
     $('#connection-status').textContent='Chưa kết nối được backend AniMarket.';
-    updateAccount();$('#api-error span').textContent=startupError || error.message;$('#api-error').hidden=false;$('#empty-state').hidden=true;
-  }
+    updateAccount();showApiError(error.message);$('#empty-state').hidden=true;
+  } finally {connecting=false;$('#retry-api').disabled=false;}
+}
+if (backendMode) {
+  $('.storage-note').textContent='Tin và ảnh được lưu trên AniMarket. Số điện thoại sẽ hiển thị khi tin còn bán.';
+  await connectBackend();
 } else {
   $('#connection-status').textContent='Chế độ demo: tin chỉ lưu trong trình duyệt này.';
 }

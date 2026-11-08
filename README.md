@@ -49,7 +49,7 @@ Cần cài Node.js 22 trở lên và sử dụng trình duyệt hiện đại h�
 
 Nhấn `Ctrl+C` trong terminal để dừng máy chủ. Sau khi sửa mã nguồn, lưu file và tải lại trang. Nếu cổng 5173 đang được sử dụng, dừng máy chủ cũ trước khi chạy lại.
 
-Nếu dùng VS Code, có thể mở `AniMarket.code-workspace` và chọn **Terminal → Run Task → AniMarket: Chạy web**.
+Nếu dùng VS Code, mở thư mục dự án và chọn **Terminal → Run Task → AniMarket: Chạy web**.
 
 ## Cấu trúc dự án
 
@@ -57,10 +57,13 @@ Nếu dùng VS Code, có thể mở `AniMarket.code-workspace` và chọn **Term
 AniMarket/
 ├── assets/                  # Ảnh sản phẩm và sources.json ghi nguồn ảnh
 ├── .vscode/tasks.json       # Tác vụ chạy web trong VS Code
-├── AniMarket.code-workspace
 ├── index.html               # Cấu trúc trang và form đăng bán
 ├── style.css                # Giao diện và bố cục responsive
 ├── app.js                   # Tìm kiếm, lọc, yêu thích, chi tiết và đăng tin
+├── api-client.mjs           # Gọi API, tải ảnh và xử lý lỗi HTTP
+├── backend/                 # API, tài khoản, PostgreSQL, migration và lưu ảnh
+├── compose.yaml             # PostgreSQL cho phát triển
+├── docs/                    # Hướng dẫn backend và thực hành SQL
 ├── price.mjs                # Đọc và hiển thị giá dạng k / tr
 ├── catalog.mjs              # Dữ liệu sản phẩm mẫu
 ├── listing-store.mjs        # Kiểm tra dữ liệu và lưu/xóa tin cục bộ
@@ -137,3 +140,7 @@ Dùng `docker compose up -d db`, `npm run db:migrate`, rồi `npm start`. Postgr
 Mở trang chủ, chọn **Đăng nhập → Chưa có tài khoản? Đăng ký**. Nhập tên, email và mật khẩu từ 12 đến 128 ký tự. Sau đó bấm **Đăng bán**, thêm ảnh và nhập thông tin; xem / sửa / đổi trạng thái / xóa tại **Tin của tôi**. Yêu thích được lưu theo tài khoản. Tài khoản CLI cũ chưa có mật khẩu; tạo tài khoản web bằng email khác, không chiếm hoặc đổi tài khoản cũ.
 
 Kiểm thử luồng giao diện với DB tạm riêng: `node tests/backend-browser-check.mjs` (cần Playwright; hỗ trợ `PLAYWRIGHT_MODULE`, `BROWSER_CHANNEL`, `SCREENSHOT_PATH`).
+
+## Rà soát và sửa lỗi
+
+Đợt rà soát ngày 08/11/2026 sửa quyền đọc số điện thoại của chủ tin đã bán, cập nhật danh sách sau khi đổi trạng thái, phục hồi tài khoản / yêu thích khi lỗi mạng, gom xử lý request và tách giới hạn tải ảnh khỏi API. Có 34 kiểm thử tự động và kiểm tra luồng Chrome với DB tạm riêng. Chi tiết tại [báo cáo rà soát](docs/ra-soat-code.md).

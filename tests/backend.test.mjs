@@ -148,7 +148,12 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
     assert.equal((await request(`/api/listings/${listing.id}`)).body.listing.status,'active');
     assert.equal((await request(`/api/listings/${listing.id}`,{method:'PATCH',token:owner.token,body:{status:'sold'}})).status,400);
     const sold=await request(`/api/listings/${listing.id}`,{method:'PATCH',token:owner.token,body:{status:'sold',stock:0}});
-    assert.equal(sold.status,200);assert.equal(sold.body.listing.contact,null);
+    assert.equal(sold.status,200);assert.equal(sold.body.listing.contact,'0901234567');
+    assert.equal((await request(`/api/listings/${listing.id}`)).body.listing.contact,null);
+    assert.equal((await request(`/api/listings/${listing.id}`,{token:buyer.token})).body.listing.contact,null);
+    assert.equal((await request(`/api/listings/${listing.id}`,{token:owner.token})).body.listing.contact,'0901234567');
+    assert.equal((await request('/api/listings?mine=true',{token:owner.token})).body.items[0].contact,'0901234567');
+    assert.equal((await request('/api/listings')).body.items[0].contact,null);
     assert.equal((await request(`/api/listings/${listing.id}`,{method:'PATCH',token:owner.token,body:{status:'active',stock:1}})).status,200);
   });
   await t.test('Yêu thích không trùng, lưu đúng tài khoản',async()=>{
@@ -196,6 +201,18 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
     assert.equal((await request(`/api/listings/${listing.id}`)).body.listing.price,360000);
     assert.equal((await request('/api/listings?saved=true',{token:buyer.token})).body.total,1);
     assert.equal((await fetch(base+image.url)).status,200);
+  });
+  await t.test('Tải ảnh không tiêu tốn ngân sách API nhưng vẫn có giới hạn riêng',async()=>{
+    const limitedServer=createServer({db,storage,rateLimit:2});
+    await new Promise(resolve=>limitedServer.listen(0,'127.0.0.1',resolve));
+    const limitedBase=`http://127.0.0.1:${limitedServer.address().port}`;
+    try {
+      for(let i=0;i<10;i++) assert.equal((await fetch(limitedBase+image.url)).status,200);
+      assert.equal((await fetch(limitedBase+image.url)).status,429);
+      assert.equal((await fetch(limitedBase+'/api/health')).status,200);
+      assert.equal((await fetch(limitedBase+'/api/health')).status,200);
+      assert.equal((await fetch(limitedBase+'/api/health')).status,429);
+    } finally {await new Promise(resolve=>limitedServer.close(resolve));}
   });
   await t.test('Giới hạn body, chặn origin khác và không phục vụ file nội bộ',async()=>{
     assert.equal((await request('/api/listings',{method:'POST',token:owner.token,body:{description:'x'.repeat(33000)}})).status,413);

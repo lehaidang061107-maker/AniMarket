@@ -116,7 +116,7 @@ Ví dụ JSON cho `POST /api/listings` với `Content-Type: application/json` v�
 - `details` của figure: `brand`, `scale`, `included`; merchandise: `type`, `dimensions`; cosplay: `type`, `size`, `measurements`, `included`. Giá trị cosplay theo danh sách hiện có trong `listing-store.mjs`.
 - `stock`: 0–10.000. `sold` yêu cầu tồn kho 0; `active` / `reserved` yêu cầu tồn kho dương. Khi đổi trạng thái qua PATCH phải gửi tồn kho phù hợp.
 - `reserved` yêu cầu `reservedUntil` trong 7 ngày tới. Khi rời trạng thái giữ chỗ phải gửi `reservedUntil:null`. Khi hết hạn, backend tự mở bán lại trước khi trả danh sách / chi tiết. Đây là giữ chỗ thủ công bởi người bán, chưa phải cơ chế khóa tồn kho của checkout.
-- Tin đã bán không trả số điện thoại công khai.
+- Tin đã bán không trả số điện thoại công khai; chủ tin vẫn nhận được số của chính mình để sửa tin.
 - `PATCH` nhận trường cần sửa; thay danh sách `photos` hoặc đối tượng `details` sẽ thay toàn bộ trường đó. Gửi đối tượng `details` phù hợp khi đổi danh mục.
 - Báo cáo nhận `{"reason":"Lý do ít nhất 10 ký tự"}`. Báo cáo không tự hạ uy tín hoặc tự ẩn tin; giao diện quản trị thuộc giai đoạn 3.
 
@@ -124,7 +124,7 @@ Ví dụ JSON cho `POST /api/listings` với `Content-Type: application/json` v�
 
 Lỗi có dạng `{error:{code,message,requestId}}`, kèm header `X-Request-Id`. Mã HTTP: 400 dữ liệu sai, 401 thiếu / hết hạn token, 403 sai quyền / origin, 404 không có dữ liệu, 409 xung đột, 413 quá dung lượng, 415 sai loại dữ liệu, 429 vượt tần suất, 500 lỗi nội bộ, 503 chưa cấu hình backend.
 
-Mặc định tối đa 120 yêu cầu API / ảnh mỗi phút / IP và 30 yêu cầu ghi mỗi phút / tài khoản. Giới hạn nằm trong bộ nhớ một tiến trình; cần bộ giới hạn dùng chung khi chạy nhiều instance. Không tin `X-Forwarded-For` từ client. JSON tối đa 32 KB. Không bật CORS cho website ngoài; `APP_ORIGIN` kiểm tra Origin khi trình duyệt có gửi.
+Mặc định tối đa 120 yêu cầu API và ngân sách riêng 600 yêu cầu ảnh mỗi phút / IP và 30 yêu cầu ghi mỗi phút / tài khoản. Giới hạn nằm trong bộ nhớ một tiến trình; cần bộ giới hạn dùng chung khi chạy nhiều instance. Không tin `X-Forwarded-For` từ client. JSON tối đa 32 KB. Không bật CORS cho website ngoài; `APP_ORIGIN` kiểm tra Origin khi trình duyệt có gửi.
 
 ## 4. Lưu ảnh và dữ liệu mẫu
 
@@ -152,7 +152,7 @@ Tài liệu kỹ thuật tham khảo: [node-postgres: truy vấn có tham số](
 1. Mở Docker Desktop, chạy `docker compose up -d db`, `npm run db:migrate`, rồi `npm start`. Migration 002 thêm cột mật khẩu; chạy lại không xóa dữ liệu.
 2. Mở `http://127.0.0.1:5173`, bấm **Đăng nhập**, chọn **Chưa có tài khoản? Đăng ký**. Dùng tên hiển thị, email và mật khẩu từ 12 đến 128 ký tự.
 3. Bấm **Đăng bán**. Chọn 1–3 ảnh, nhập thông tin và đăng tin. Ảnh được tải lên backend; tên người bán lấy từ tài khoản.
-4. Mở **Tin của tôi**, bấm vào tin để sửa, đánh dấu đã bán, mở bán lại hoặc xóa sau xác nhận. Khi sửa tin đã bán, nhập lại số điện thoại nếu form đang trống vì API ẩn thông tin liên hệ của tin đã bán.
+4. Mở **Tin của tôi**, bấm vào tin để sửa, đánh dấu đã bán, mở bán lại hoặc xóa sau xác nhận. Chủ tin vẫn thấy số điện thoại của chính mình khi sửa tin đã bán.
 5. Bấm trái tim để lưu yêu thích theo tài khoản. Tin có thể xem trên trình duyệt khác kết nối được cùng server. Server hiện chỉ mở trên máy này, chưa phải website công khai.
 6. Bấm tên tài khoản để đăng xuất. Phiên tồn tại 7 ngày, lưu bằng cookie HttpOnly, SameSite=Lax; bật Secure khi APP_ORIGIN là HTTPS. Không lưu token trong localStorage.
 
@@ -160,6 +160,6 @@ Mật khẩu băm bằng scrypt với salt ngẫu nhiên; không trả băm ho�
 
 Giao diện lọc và phân trang qua server, 20 tin mỗi trang. Khi lỗi mạng, báo lỗi và cho thử lại. Chỉ dùng demo cục bộ khi server xác nhận chưa cấu hình backend. Dữ liệu localStorage cũ được giữ nguyên, không tự nhập vào PostgreSQL.
 
-Kiểm thử mới: `npm test` có 33 kiểm thử đạt. Chạy `node tests/backend-browser-check.mjs` để kiểm tra đăng ký / đăng nhập / đăng xuất, ảnh, vòng đời tin, yêu thích, đọc từ trình duyệt khác, phân trang, lỗi mạng, phiên hết hạn và bố cục 320–1280px trên database tạm. Cần Playwright, hỗ trợ `PLAYWRIGHT_MODULE` và `BROWSER_CHANNEL`.
+Kiểm thử mới: `npm test` có 34 kiểm thử đạt. Chạy `node tests/backend-browser-check.mjs` để kiểm tra đăng ký / đăng nhập / đăng xuất, ảnh, vòng đời tin, yêu thích, đọc từ trình duyệt khác, phân trang, lỗi mạng, phiên hết hạn và bố cục 320–1280px trên database tạm. Cần Playwright, hỗ trợ `PLAYWRIGHT_MODULE` và `BROWSER_CHANNEL`.
 
 Tham khảo: [Node.js scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback), [cookie HttpOnly / SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
