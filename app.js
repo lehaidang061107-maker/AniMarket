@@ -1,5 +1,7 @@
+import { parsePrice, shortPrice } from "./price.mjs";
 import { catalog } from "./catalog.mjs";
-import { ListingRepository, MAX_PHOTOS } from "./listing-store.mjs";
+import { ListingRepository, LISTINGS_KEY, MAX_PHOTOS } from "./listing-store.mjs";
+import { filterProducts, priceRangeError } from "./market-filters.mjs";
 
 const categoryNames = { figure:"Figure", merch:"Merchandise", cosplay:"Cosplay" };
 const money = new Intl.NumberFormat("vi-VN", { style:"currency", currency:"VND" });
@@ -10,6 +12,12 @@ const searchInput = $("#search");
 const sortInput = $("#sort");
 const savedOnly = $("#saved-only");
 const mineOnly = $("#mine-only");
+const minPrice = $("#min-price");
+const maxPrice = $("#max-price");
+const conditionFilter = $("#filter-condition");
+const locationFilter = $("#filter-location");
+const animeFilter = $("#filter-anime");
+const statusFilter = $("#filter-status");
 const detailDialog = $("#product-dialog");
 const listingDialog = $("#listing-dialog");
 const listingForm = $("#listing-form");
@@ -24,26 +32,44 @@ let currentProduct = null;
 let pendingPhotos = [];
 let readingPhotos = false;
 let storageError = "";
+let favoritesError = "";
 let repository;
 let toastTimer;
+let detailOpener = null;
 
-try {
-  repository = new ListingRepository(window.localStorage);
-  myListings = repository.read();
-} catch (error) { storageError = error.message; }
-try {
-  const saved = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
-  if (Array.isArray(saved)) savedIds = new Set(saved.filter(id => Number.isSafeInteger(id)));
-} catch { /* Yêu thích vẫn hoạt động trong phiên nếu không lưu được trên thiết bị. */ }
+function readListings() {
+  try {
+    repository = new ListingRepository(window.localStorage);
+    myListings = repository.read();
+    storageError = "";
+  } catch (error) {
+    storageError = error.message;
+    // Không tiếp tục hiển thị các tin cũ như thể dữ liệu vẫn đọc được.
+    myListings = [];
+  }
+}
+function readFavorites() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
+    if (!Array.isArray(saved) || !saved.every(id => Number.isSafeInteger(id))) throw new Error();
+    savedIds = new Set(saved);
+    favoritesError = "";
+  } catch {
+    favoritesError = "Không đọc được yêu thích đã lưu. Thay đổi yêu thích chỉ dùng trong phiên này cho đến khi dữ liệu được khôi phục.";
+  }
+}
+function renderStorageWarning() {
+  $("#storage-warning").hidden = !storageError && !favoritesError;
+  $("#storage-message").textContent = [storageError, favoritesError].filter(Boolean).join(" ");
+}
+readListings();
+readFavorites();
 
 function allProducts() {
   return [...myListings.map(product => ({ ...product, owned:true })), ...catalog];
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[character]));
-}
-function normalizeText(value) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 }
 function photoMarkup(product, index = 0, lazy = true) {
   return `<img src="${escapeHtml(product.photos[index])}" alt="${escapeHtml(product.name)}${index ? ` — ảnh ${index + 1}` : ""}" width="600" height="600" ${lazy ? 'loading="lazy"' : ""} decoding="async">`;
@@ -55,8 +81,14 @@ function notify(message) {
   toastTimer = setTimeout(() => { $("#toast").hidden = true; }, 4500);
 }
 function saveFavorites() {
+  // Giữ nguyên dữ liệu lỗi để người dùng có thể sao lưu trước khi khôi phục.
+  if (favoritesError) { notify(favoritesError); return; }
   try { localStorage.setItem(favoriteKey, JSON.stringify([...savedIds])); }
-  catch { notify("Đã cập nhật yêu thích cho phiên này. Trình duyệt chưa lưu được thay đổi."); }
+  catch {
+    favoritesError = "Đã cập nhật yêu thích cho phiên này. Trình duyệt chưa lưu được thay đổi. Hãy kiểm tra quyền lưu trữ và dung lượng, rồi bấm Thử đọc lại.";
+    renderStorageWarning();
+    notify(favoritesError);
+  }
 }
 function setCategory(value) {
   category = value;
@@ -71,6 +103,7 @@ function resetFilters() {
   sortInput.value = "newest";
   savedOnly.checked = false;
   mineOnly.checked = false;
+  for (const input of [minPrice, maxPrice, conditionFilter, locationFilter, statusFilter, animeFilter]) input.value = "";
   setCategory("all");
 }
 function scrollToMarket() { $("#market").scrollIntoView({ behavior:"smooth" }); }
@@ -78,14 +111,19 @@ function scrollToMarket() { $("#market").scrollIntoView({ behavior:"smooth" }); 
 // Lọc → sắp xếp → tạo các thẻ sản phẩm. Bộ đếm luôn tính từ dữ liệu hiện có.
 function renderProducts() {
   const products = allProducts();
-  const query = normalizeText(searchInput.value.trim());
-  const filtered = products.filter(product => {
-    return (category === "all" || product.category === category)
-      && (!savedOnly.checked || savedIds.has(product.id))
-      && (!mineOnly.checked || product.owned)
-      && normalizeText(`${product.name} ${product.character} ${product.anime} ${categoryNames[product.category]}`).includes(query);
-  });
-  filtered.sort((a, b) => sortInput.value === "price-asc" ? a.price - b.price : sortInput.value === "price-desc" ? b.price - a.price : b.id - a.id);
+  const selectedAnime = animeFilter.value;
+  animeFilter.innerHTML = '<option value="">Tất cả anime</option>' + [...new Set(products.map(product => product.anime))].sort((a,b) => a.localeCompare(b, "vi")).map(anime => `<option value="${escapeHtml(anime)}">${escapeHtml(anime)}</option>`).join("");
+  animeFilter.value = selectedAnime;
+  const error = [minPrice, maxPrice].some(input => input.validity.badInput)
+    ? "Vui lòng nhập giá lọc hợp lệ." : priceRangeError(minPrice.value, maxPrice.value);
+  $("#filter-error").textContent = error;
+  $("#filter-error").hidden = !error;
+  for (const input of [minPrice, maxPrice]) input.setAttribute("aria-invalid", String(Boolean(error)));
+  const filtered = error ? [] : filterProducts(products, {
+    query:searchInput.value, anime:animeFilter.value, category, savedOnly:savedOnly.checked, mineOnly:mineOnly.checked,
+    minPrice:minPrice.value, maxPrice:maxPrice.value, condition:conditionFilter.value,
+    location:locationFilter.value, status:statusFilter.value, sort:sortInput.value,
+  }, savedIds);
   document.querySelectorAll("[data-category]").forEach(button => {
     const value = button.dataset.category;
     button.querySelector("span").textContent = value === "all" ? products.length : products.filter(product => product.category === value).length;
@@ -94,11 +132,11 @@ function renderProducts() {
     const saved = savedIds.has(product.id);
     return `<article class="product-card">
       <div class="product-visual">
-        <button class="art-button" type="button" data-detail="${product.id}" aria-label="Xem ${escapeHtml(product.name)}">${photoMarkup(product)}</button>
+        <button class="art-button" type="button" data-detail="${product.id}" aria-label="Xem chi tiết ${escapeHtml(product.name)}">${photoMarkup(product)}</button>
         <button type="button" class="favorite-button" data-favorite="${product.id}" aria-label="${saved ? "Bỏ lưu" : "Lưu"} ${escapeHtml(product.name)}" aria-pressed="${saved}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
-        <span class="condition">${escapeHtml(product.condition)}</span>${product.owned ? '<span class="own-badge">Tin của bạn</span>' : ""}
+        <span class="condition">${product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span>${product.owned ? '<span class="own-badge">Tin của bạn</span>' : ""}
       </div>
-      <p class="product-category">${categoryNames[product.category]} <span>·</span> One Piece</p>
+      <p class="product-category">${categoryNames[product.category]} <span>·</span> ${escapeHtml(product.anime)}</p>
       <h3 class="product-title"><button type="button" class="title-button" data-detail="${product.id}">${escapeHtml(product.name)}</button></h3>
       <p class="product-price">${money.format(product.price)}</p>
       <div class="product-meta"><span>${escapeHtml(product.location)}</span><span>${escapeHtml(product.seller)}</span></div>
@@ -106,8 +144,8 @@ function renderProducts() {
   }).join("");
   $("#result-count").textContent = `${filtered.length} tin đăng${mineOnly.checked ? " của bạn" : ""}${category === "all" ? "" : ` · ${categoryNames[category]}`}`;
   $("#empty-state").hidden = filtered.length > 0;
-  $("#empty-title").textContent = mineOnly.checked ? "Chưa có tin phù hợp của bạn" : "Chưa tìm thấy món phù hợp";
-  $("#empty-description").textContent = mineOnly.checked ? "Đăng món đồ đầu tiên hoặc thử thay đổi bộ lọc." : "Thử từ khóa khác hoặc xem thêm các danh mục nhé.";
+  $("#empty-title").textContent = error ? "Khoảng giá chưa hợp lệ" : mineOnly.checked ? "Chưa có tin phù hợp của bạn" : "Chưa tìm thấy món phù hợp";
+  $("#empty-description").textContent = error ? "Chỉnh lại khoảng giá hoặc bấm Xóa bộ lọc để tiếp tục." : mineOnly.checked ? "Đăng món đồ đầu tiên hoặc thử thay đổi bộ lọc." : "Thử từ khóa khác hoặc xem thêm các danh mục nhé.";
 }
 
 function attributeMarkup(product) {
@@ -115,24 +153,35 @@ function attributeMarkup(product) {
   return Object.entries(product.details || {}).filter(([key, value]) => labels[key] && value)
     .map(([key, value]) => `<div><dt>${labels[key]}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
 }
-function showDetails(id) {
+function showDetails(id, photoIndex = 0) {
   const product = allProducts().find(item => item.id === id);
   if (!product) return;
   currentProduct = product;
+  photoIndex = Math.min(photoIndex, product.photos.length - 1);
   $("#dialog-content").innerHTML = `<div class="detail-layout">
-    <div class="detail-gallery"><div class="detail-art" id="detail-photo">${photoMarkup(product, 0, false)}</div>
-      ${product.photos.length > 1 ? `<div class="gallery-thumbs">${product.photos.map((photo, index) => `<button type="button" data-photo="${index}" aria-label="Xem ảnh ${index + 1}" aria-pressed="${index === 0}">${photoMarkup(product, index)}</button>`).join("")}</div>` : ""}
+    <div class="detail-gallery"><button type="button" class="detail-art" id="detail-photo" data-zoom="${photoIndex}" aria-label="Phóng to ảnh sản phẩm">${photoMarkup(product, photoIndex, false)}<span class="zoom-hint">⤢ Nhấn để phóng to</span></button>
+      ${product.photos.length > 1 ? `<div class="gallery-thumbs">${product.photos.map((photo, index) => `<button type="button" data-photo="${index}" aria-label="Xem ảnh ${index + 1}" aria-pressed="${index === photoIndex}">${photoMarkup(product, index)}</button>`).join("")}</div>` : ""}
     </div>
-    <div class="detail-info"><p class="product-category">${categoryNames[product.category]} · One Piece</p><h2 id="dialog-title">${escapeHtml(product.name)}</h2><p class="product-price">${money.format(product.price)}</p>
-      <span class="detail-condition">${escapeHtml(product.condition)}</span><p class="detail-description">${escapeHtml(product.description)}</p>
+    <div class="detail-info"><p class="product-category">${categoryNames[product.category]} · ${escapeHtml(product.anime)}</p><h2 id="dialog-title">${escapeHtml(product.name)}</h2><p class="product-price">${money.format(product.price)}</p>
+      <span class="detail-condition">${product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span><p class="detail-description">${escapeHtml(product.description)}</p>
       <dl class="attributes"><div><dt>Nhân vật</dt><dd>${escapeHtml(product.character)}</dd></div>${attributeMarkup(product)}</dl>
       <div class="seller-box"><span class="seller-avatar" aria-hidden="true">${escapeHtml(product.seller.slice(0, 1).toUpperCase())}</span><div><strong>${escapeHtml(product.seller)}</strong><span>${escapeHtml(product.location)}</span></div></div>
-      ${product.contact ? `<a class="button button-primary contact-button" href="tel:${escapeHtml(product.contact.replace(/[^+0-9]/g, ""))}">Liên hệ: ${escapeHtml(product.contact)}</a>` : '<p class="contact-note">Người bán chưa cung cấp số điện thoại liên hệ.</p>'}
+      ${product.status === "sold" ? '<p class="contact-note">Món đồ này đã bán.</p>' : product.contact ? `<a class="button button-primary contact-button" href="tel:${escapeHtml(product.contact.replace(/[^+0-9]/g, ""))}">Liên hệ: ${escapeHtml(product.contact)}</a>` : '<p class="contact-note">Người bán chưa cung cấp số điện thoại liên hệ.</p>'}
       <button type="button" class="button button-outline detail-save" data-save-detail="${product.id}" aria-pressed="${savedIds.has(product.id)}">${savedIds.has(product.id) ? "♥ Đã lưu yêu thích" : "♡ Lưu vào yêu thích"}</button>
-      ${product.owned ? `<button type="button" class="delete-listing" data-delete="${product.id}">Xóa tin của tôi</button>` : ""}
+      ${product.owned ? `<button type="button" class="button button-outline" data-edit="${product.id}">Sửa tin</button><button type="button" class="button button-outline" data-status="${product.id}">${product.status === "sold" ? "Mở bán lại" : "Đánh dấu đã bán"}</button><button type="button" class="delete-listing" data-delete="${product.id}">Xóa tin của tôi</button>` : ""}
     </div></div>`;
-  if (!detailDialog.open) detailDialog.showModal();
+  if (!detailDialog.open) {
+    detailOpener = document.activeElement;
+    detailDialog.showModal();
+  }
 }
+detailDialog.addEventListener("close", () => {
+  queueMicrotask(() => {
+    if (listingDialog.open || detailDialog.open) return;
+    const fallback = currentProduct && grid.querySelector(`[data-detail="${currentProduct.id}"]`);
+    (detailOpener?.isConnected ? detailOpener : fallback || $("#clear-filters")).focus({ preventScroll:true });
+  });
+});
 function toggleFavorite(id) {
   savedIds.has(id) ? savedIds.delete(id) : savedIds.add(id);
   saveFavorites();
@@ -187,7 +236,13 @@ function updateCategoryFields() {
     $(`#fields-${name}`).disabled = name !== value;
   }
 }
+let editingId = null;
 function openListingForm() {
+  if (readingPhotos) return;
+  editingId = null;
+  listingForm.reset(); updatePricePreview(); pendingPhotos = []; renderPhotoPreviews(); updateCategoryFields();
+  $("#listing-title").textContent = "Đăng bán trên AniMarket";
+  submitButton.textContent = "Đăng tin ngay ↗";
   $("#form-error").hidden = !storageError;
   if (storageError) $("#form-error").textContent = storageError;
   if (!listingDialog.open) listingDialog.showModal();
@@ -198,6 +253,9 @@ searchInput.addEventListener("input", renderProducts);
 sortInput.addEventListener("change", renderProducts);
 savedOnly.addEventListener("change", renderProducts);
 mineOnly.addEventListener("change", renderProducts);
+for (const input of [minPrice, maxPrice, locationFilter]) input.addEventListener("input", renderProducts);
+for (const input of [conditionFilter, statusFilter, animeFilter]) input.addEventListener("change", renderProducts);
+$("#clear-filters").addEventListener("click", () => { resetFilters(); renderProducts(); searchInput.focus(); });
 document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => { setCategory(button.dataset.category); renderProducts(); }));
 document.querySelectorAll("[data-jump-category]").forEach(button => button.addEventListener("click", () => {
   resetFilters(); setCategory(button.dataset.jumpCategory); renderProducts(); scrollToMarket();
@@ -211,7 +269,7 @@ grid.addEventListener("click", event => {
   if (favorite) {
     const id = Number(favorite.dataset.favorite);
     toggleFavorite(id);
-    grid.querySelector(`[data-favorite="${id}"]`)?.focus({ preventScroll:true });
+    (grid.querySelector(`[data-favorite="${id}"]`) || grid.querySelector("[data-favorite]") || $("#clear-filters")).focus({ preventScroll:true });
     return;
   }
   const detail = event.target.closest("[data-detail]");
@@ -219,9 +277,36 @@ grid.addEventListener("click", event => {
 });
 $("#close-dialog").addEventListener("click", () => detailDialog.close());
 detailDialog.addEventListener("click", event => {
+  const zoom = event.target.closest("[data-zoom]");
+  if (zoom && currentProduct) openZoom(currentProduct, Number(zoom.dataset.zoom));
+  const edit = event.target.closest("[data-edit]");
+  if (edit && currentProduct) {
+    const product = currentProduct;
+    detailDialog.close();
+    openListingForm(); editingId = product.id;
+    for (const name of ["name", "anime", "character", "category", "price", "condition", "location", "seller", "contact", "description"]) listingForm.elements.namedItem(name).value = product[name];
+    $("#listing-price").value = shortPrice(product.price);
+    updatePricePreview();
+    const fields = product.category === "figure" ? { brand:"brand", scale:"scale", "figure-included":"included" } : product.category === "merch" ? { "merch-type":"type", dimensions:"dimensions" } : { "cosplay-type":"type", size:"size", measurements:"measurements", "cosplay-included":"included" };
+    for (const [name, key] of Object.entries(fields)) listingForm.elements.namedItem(name).value = product.details[key] || "";
+    pendingPhotos = [...product.photos]; renderPhotoPreviews(); updateCategoryFields();
+    $("#listing-title").textContent = "Sửa tin đăng"; submitButton.textContent = "Lưu thay đổi";
+    $("#listing-name").focus();
+  }
+  const status = event.target.closest("[data-status]");
+  if (status && currentProduct) {
+    try {
+      const id = currentProduct.id;
+      myListings = repository.setStatus(id, currentProduct.status === "sold" ? "active" : "sold");
+      renderProducts(); showDetails(id);
+      detailDialog.querySelector("[data-status]").focus({ preventScroll:true });
+      notify("Đã cập nhật trạng thái tin.");
+    } catch (error) { notify(error.message); }
+  }
   const photo = event.target.closest("[data-photo]");
   if (photo && currentProduct) {
-    $("#detail-photo").innerHTML = photoMarkup(currentProduct, Number(photo.dataset.photo), false);
+    $("#detail-photo").innerHTML = photoMarkup(currentProduct, Number(photo.dataset.photo), false) + '<span class="zoom-hint">⤢ Nhấn để phóng to</span>';
+    $("#detail-photo").dataset.zoom = photo.dataset.photo;
     detailDialog.querySelectorAll("[data-photo]").forEach(button => button.setAttribute("aria-pressed", String(button === photo)));
   }
   const save = event.target.closest("[data-save-detail]");
@@ -251,7 +336,11 @@ $("#cancel-listing").addEventListener("click", () => listingDialog.close());
 $("#listing-category").addEventListener("change", updateCategoryFields);
 $("#photo-previews").addEventListener("click", event => {
   const remove = event.target.closest("[data-remove-photo]");
-  if (remove && !readingPhotos) { pendingPhotos.splice(Number(remove.dataset.removePhoto), 1); renderPhotoPreviews(); }
+  if (remove && !readingPhotos) {
+    const index = Number(remove.dataset.removePhoto);
+    pendingPhotos.splice(index, 1); renderPhotoPreviews();
+    ($(`#photo-previews [data-remove-photo="${Math.min(index, pendingPhotos.length - 1)}"]`) || photoInput).focus();
+  }
 });
 photoInput.addEventListener("change", async () => {
   const files = [...photoInput.files];
@@ -282,17 +371,69 @@ listingForm.addEventListener("submit", event => {
       : { type:value("merch-type"), dimensions:value("dimensions") };
   try {
     if (storageError) throw new Error(storageError);
-    myListings = repository.add({ name:value("name"), character:value("character"), category:selected, price:value("price"), condition:value("condition"), location:value("location"), seller:value("seller"), contact:value("contact"), description:value("description"), photos:pendingPhotos, details });
-    listingForm.reset(); pendingPhotos = []; renderPhotoPreviews(); updateCategoryFields();
+    myListings = repository[editingId === null ? "add" : "update"](...(editingId === null ? [] : [editingId]), { name:value("name"), anime:value("anime"), character:value("character"), category:selected, price:value("price"), condition:value("condition"), location:value("location"), seller:value("seller"), contact:value("contact"), description:value("description"), photos:pendingPhotos, details });
+    listingForm.reset(); updatePricePreview(); pendingPhotos = []; renderPhotoPreviews(); updateCategoryFields();
     listingDialog.close(); resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket();
-    notify("Đã đăng tin. Bạn có thể xem trong Tin của tôi.");
+    notify(editingId === null ? "Đã đăng tin. Bạn có thể xem trong Tin của tôi." : "Đã lưu thay đổi tin đăng.");
   } catch (error) { showFormError(error.message); }
 });
 
-// Cập nhật tin khi cùng trang được mở ở một tab khác.
-window.addEventListener("storage", () => {
-  try { myListings = repository.read(); storageError = ""; renderProducts(); }
-  catch (error) { storageError = error.message; }
+function refreshStoredData({ listings = true, favorites = true } = {}) {
+  if (listings) readListings();
+  if (favorites) readFavorites();
+  renderStorageWarning();
+  renderProducts();
+  if (listings && imageDialog.open && zoomProduct) {
+    const product = allProducts().find(item => item.id === zoomProduct.id);
+    if (product) {
+      zoomProduct = product;
+      zoomIndex = Math.min(zoomIndex, product.photos.length - 1);
+      renderZoom();
+    } else {
+      imageDialog.close();
+      zoomProduct = null;
+    }
+  }
+  if (!detailDialog.open || !currentProduct) return;
+  if (!allProducts().some(product => product.id === currentProduct.id)) {
+    detailDialog.close();
+    currentProduct = null;
+    notify(storageError ? "Không thể đọc tin đang xem. Hãy kiểm tra thông báo tại danh sách tin." : "Tin đang xem đã được xóa ở tab khác.");
+  } else if (listings) {
+    const focused = document.activeElement;
+    const selector = ["data-edit", "data-status", "data-delete", "data-save-detail", "data-photo"]
+      .find(attribute => focused?.hasAttribute(attribute));
+    const value = selector ? focused.getAttribute(selector) : null;
+    const photoIndex = Number(detailDialog.querySelector('[data-photo][aria-pressed="true"]')?.dataset.photo || 0);
+    showDetails(currentProduct.id, photoIndex);
+    if (selector) detailDialog.querySelector(`[${selector}="${value}"]`)?.focus({ preventScroll:true });
+  } else {
+    const button = detailDialog.querySelector("[data-save-detail]");
+    const saved = savedIds.has(currentProduct.id);
+    button.textContent = saved ? "♥ Đã lưu yêu thích" : "♡ Lưu vào yêu thích";
+    button.setAttribute("aria-pressed", String(saved));
+  }
+}
+// Chỉ phản ứng với dữ liệu của AniMarket trên cùng vùng localStorage.
+window.addEventListener("storage", event => {
+  if (event.storageArea !== window.localStorage) return;
+  if (event.key !== null && ![LISTINGS_KEY, favoriteKey].includes(event.key)) return;
+  refreshStoredData({ listings:event.key === null || event.key === LISTINGS_KEY, favorites:event.key === null || event.key === favoriteKey });
+});
+$("#retry-storage").addEventListener("click", () => {
+  refreshStoredData();
+  if (!storageError && !favoritesError) notify("Đã đọc lại dữ liệu đã lưu.");
+});
+$("#backup-storage").addEventListener("click", () => {
+  try {
+    const backup = { version:1, exportedAt:new Date().toISOString(), listings:localStorage.getItem(LISTINGS_KEY), favorites:localStorage.getItem(favoriteKey) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type:"application/json" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "animarket-backup.json";
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify("Đã xuất bản sao dữ liệu gốc. Hãy giữ file trước khi sửa hoặc đặt lại bộ nhớ.");
+  } catch { notify("Không thể sao lưu vì trình duyệt đang chặn đọc dữ liệu. Hãy bật quyền lưu trữ rồi thử lại."); }
 });
 document.addEventListener("error", event => {
   if (event.target instanceof HTMLImageElement) event.target.classList.add("image-unavailable");
@@ -300,3 +441,130 @@ document.addEventListener("error", event => {
 renderPhotoPreviews();
 updateCategoryFields();
 renderProducts();
+renderStorageWarning();
+
+function updatePricePreview() {
+  const input = $("#listing-price");
+  const price = parsePrice(input.value);
+  const valid = Number.isSafeInteger(price) && price >= 1000 && price <= 100000000;
+  input.setCustomValidity(input.value && !valid ? "Nhập giá từ 1.000đ đến 100.000.000đ, ví dụ 350k hoặc 3,5tr." : "");
+  $("#price-preview").textContent = !input.value ? "Nhập 3tr = 3.000.000đ · 350k = 350.000đ" : valid ? `Giá bán: ${money.format(price)}` : "Nhập giá từ 1.000đ đến 100.000.000đ (ví dụ: 350k, 3tr, 3,5tr).";
+}
+$("#listing-price").addEventListener("input", updatePricePreview);
+const imageDialog = $("#image-dialog");
+const zoomImage = $("#zoom-image");
+const zoomViewport = $("#zoom-viewport");
+let zoomProduct, zoomIndex = 0, zoomScale = 1, panX = 0, panY = 0;
+let drag = null, dragged = false;
+function paintZoom() {
+  const maxX = Math.max(0, (zoomImage.clientWidth * zoomScale - zoomViewport.clientWidth) / 2);
+  const maxY = Math.max(0, (zoomImage.clientHeight * zoomScale - zoomViewport.clientHeight) / 2);
+  panX = Math.max(-maxX, Math.min(maxX, panX));
+  panY = Math.max(-maxY, Math.min(maxY, panY));
+  zoomImage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+  zoomImage.classList.toggle("is-zoomed", zoomScale > 1);
+}
+function setZoom(scale) {
+  zoomScale = Math.max(1, Math.min(4, scale));
+  if (zoomScale === 1) panX = panY = 0;
+  paintZoom();
+  $("#zoom-level").textContent = `${Math.round(zoomScale * 100)}%`;
+  $("#zoom-out").disabled = zoomScale === 1;
+  $("#zoom-in").disabled = zoomScale === 4;
+  $("#zoom-help").textContent = zoomScale > 1 ? "Kéo ảnh để xem chi tiết · Bấm ảnh để thu nhỏ" : "Bấm ảnh để phóng to · Esc hoặc bấm nền để đóng";
+}
+function fitZoomImage() {
+  if (!zoomImage.naturalWidth) return;
+  const fit = Math.min((zoomViewport.clientWidth - 32) / zoomImage.naturalWidth, (zoomViewport.clientHeight - 24) / zoomImage.naturalHeight, 1);
+  zoomImage.style.width = `${Math.max(1, zoomImage.naturalWidth * fit)}px`;
+  zoomImage.style.height = `${Math.max(1, zoomImage.naturalHeight * fit)}px`;
+  paintZoom();
+}
+function renderZoom() {
+  zoomImage.src = zoomProduct.photos[zoomIndex];
+  zoomImage.alt = `${zoomProduct.name} — ảnh ${zoomIndex + 1}`;
+  $("#zoom-caption").textContent = zoomProduct.name;
+  $("#zoom-count").textContent = `${zoomIndex + 1} / ${zoomProduct.photos.length}`;
+  for (const id of ["#zoom-prev", "#zoom-next"]) $(id).hidden = zoomProduct.photos.length < 2;
+  setZoom(1);
+  if (zoomImage.complete) fitZoomImage();
+}
+zoomImage.addEventListener("load", fitZoomImage);
+window.addEventListener("resize", () => { if (imageDialog.open) fitZoomImage(); });
+function openZoom(product, index = 0) {
+  zoomProduct = product; zoomIndex = index;
+  if (!imageDialog.open) imageDialog.showModal();
+  renderZoom();
+  $("#close-image").focus({preventScroll:true});
+}
+$("#zoom-in").addEventListener("click", () => setZoom(zoomScale + .5));
+$("#zoom-out").addEventListener("click", () => setZoom(zoomScale - .5));
+$("#zoom-reset").addEventListener("click", () => setZoom(1));
+$("#zoom-prev").addEventListener("click", () => { zoomIndex = (zoomIndex - 1 + zoomProduct.photos.length) % zoomProduct.photos.length; renderZoom(); });
+$("#zoom-next").addEventListener("click", () => { zoomIndex = (zoomIndex + 1) % zoomProduct.photos.length; renderZoom(); });
+$("#close-image").addEventListener("click", () => imageDialog.close());
+zoomImage.addEventListener("dragstart", event => event.preventDefault());
+zoomImage.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  dragged = false;
+  if (zoomScale === 1) return;
+  drag = {x:event.clientX, y:event.clientY, panX, panY};
+  zoomImage.setPointerCapture(event.pointerId);
+  zoomImage.classList.add("is-dragging");
+});
+zoomImage.addEventListener("pointermove", event => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 5) dragged = true;
+  panX = drag.panX + dx; panY = drag.panY + dy;
+  paintZoom();
+});
+function endZoomDrag() { drag = null; zoomImage.classList.remove("is-dragging"); }
+zoomImage.addEventListener("pointerup", endZoomDrag);
+zoomImage.addEventListener("pointercancel", () => { dragged = true; endZoomDrag(); });
+zoomImage.addEventListener("click", () => { if (!dragged) setZoom(zoomScale > 1 ? 1 : 2); dragged = false; });
+imageDialog.addEventListener("keydown", event => {
+  if (["+", "=", "-", "ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault();
+  if (["+", "="].includes(event.key)) setZoom(zoomScale + .5);
+  if (event.key === "-") setZoom(zoomScale - .5);
+  if (event.key === "ArrowLeft") $("#zoom-prev").click();
+  if (event.key === "ArrowRight") $("#zoom-next").click();
+});
+// Đóng một lớp mỗi lần, kể cả khi zoom đang nằm trên hộp chi tiết.
+document.addEventListener("keydown", event => {
+  const top = [imageDialog, listingDialog, detailDialog].find(dialog => dialog.open);
+  if (!top) return;
+  if (event.key === "Tab") {
+    const controls = [...top.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+      .filter(element => !element.matches(':disabled') && element.tabIndex >= 0 && element.getClientRects().length > 0);
+    if (controls.length) {
+      event.preventDefault();
+      const index = controls.indexOf(document.activeElement);
+      const next = index < 0 ? (event.shiftKey ? controls.length - 1 : 0)
+        : (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      controls[next].focus();
+    }
+    return;
+  }
+  if (event.key !== "Escape") return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  top.close();
+}, true);
+for (const dialog of [imageDialog, detailDialog, listingDialog]) {
+  dialog.addEventListener("cancel", event => { event.preventDefault(); dialog.close(); });
+  let startedOnBackground = false;
+  const isBackground = event => {
+    if (dialog === imageDialog) return event.target === dialog || event.target === zoomViewport;
+    const rect = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+  };
+  dialog.addEventListener("pointerdown", event => { startedOnBackground = isBackground(event); });
+  dialog.addEventListener("click", event => {
+    if (startedOnBackground && isBackground(event)) dialog.close();
+    startedOnBackground = false;
+  });
+}
+imageDialog.addEventListener("close", () => {
+  endZoomDrag();
+  if (detailDialog.open) $("#detail-photo")?.focus({preventScroll:true});
+});

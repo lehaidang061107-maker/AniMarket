@@ -1,17 +1,21 @@
 # AniMarket
 
-AniMarket là website mua bán đồ sưu tầm dành cho cộng đồng yêu anime, gồm figure, merchandise và trang phục cosplay. Phiên bản hiện tại tập trung vào One Piece, cho phép khám phá sản phẩm và trải nghiệm đăng bán ngay trên trình duyệt.
+AniMarket là website mua bán đồ sưu tầm dành cho cộng đồng yêu anime, gồm figure, merchandise và trang phục cosplay. Phiên bản hiện tại hỗ trợ nhiều bộ anime như One Piece, Naruto Shippuden, Jujutsu Kaisen và Spy × Family, cho phép khám phá sản phẩm và trải nghiệm đăng bán ngay trên trình duyệt.
 
 Dự án đang ở giai đoạn prototype chạy cục bộ. Tin đăng và mục yêu thích được lưu bằng `localStorage`, chưa có tài khoản hoặc cơ sở dữ liệu dùng chung.
 
 ## Tính năng
 
-- Khám phá 12 tin mẫu One Piece thuộc ba danh mục: Figure, Merchandise và Cosplay.
+- Khám phá 15 tin mẫu từ nhiều bộ anime thuộc ba danh mục: Figure, Merchandise và Cosplay.
 - Tìm kiếm theo tên món đồ, nhân vật hoặc danh mục, hỗ trợ tiếng Việt không dấu.
 - Lọc theo danh mục, yêu thích hoặc tin của tôi; sắp xếp theo tin mới và giá bán.
-- Xem chi tiết sản phẩm, ảnh, tình trạng, khu vực và thông tin người bán.
+- Kết hợp khoảng giá, tình trạng, khu vực không dấu và trạng thái còn bán / đã bán; xóa toàn bộ bộ lọc bằng một nút.
+- Bấm ảnh sản phẩm để mở chi tiết; bấm ảnh trong chi tiết để xem lớn. Bấm ảnh để zoom, kéo để xem từng vùng, hoặc dùng nút phóng to đến 400%. Đóng bằng Escape, nút × hoặc bấm vùng nền trống.
+- Xem chi tiết sản phẩm, tình trạng, khu vực và thông tin người bán.
+- Lọc theo bộ anime; đăng và sửa tin với tên anime tùy chọn.
 - Đăng bán với thông tin riêng cho từng danh mục và 1–3 ảnh sản phẩm.
 - Thu nhỏ và nén ảnh ngay trên thiết bị trước khi lưu.
+- Sửa nội dung và ảnh tin; đánh dấu đã bán hoặc mở bán lại.
 - Xóa tin của mình sau khi xác nhận; bấm số điện thoại trong chi tiết tin để liên hệ nếu có.
 - Giao diện thích ứng với máy tính và điện thoại.
 
@@ -53,20 +57,22 @@ AniMarket/
 ├── index.html               # Cấu trúc trang và form đăng bán
 ├── style.css                # Giao diện và bố cục responsive
 ├── app.js                   # Tìm kiếm, lọc, yêu thích, chi tiết và đăng tin
+├── price.mjs                # Đọc và hiển thị giá dạng k / tr
 ├── catalog.mjs              # Dữ liệu sản phẩm mẫu
 ├── listing-store.mjs        # Kiểm tra dữ liệu và lưu/xóa tin cục bộ
+├── market-filters.mjs       # Quy tắc tìm kiếm, lọc và sắp xếp
+├── tests/                  # Kiểm thử dữ liệu, bộ lọc và trình duyệt
 ├── server.mjs               # Máy chủ phục vụ file trên localhost
 ├── README.md                # Giới thiệu và hướng dẫn chạy
 ├── plan.md                  # Phạm vi và lộ trình phát triển
-└── BAI-02.md                # Bài thực hành đăng tin và xử lý ảnh
 ```
 
 ## Giới hạn hiện tại
 
 - Tin và ảnh chỉ có trên trình duyệt và địa chỉ web đã dùng để đăng; chưa chia sẻ được cho người khác. Đổi giữa `localhost` và `127.0.0.1`, đổi cổng hoặc xóa dữ liệu trình duyệt sẽ làm thay đổi dữ liệu nhìn thấy.
 - Mỗi trình duyệt lưu tối đa 20 tin. Mỗi tin nhận 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh đầu vào; khả năng lưu thực tế còn phụ thuộc dung lượng `localStorage`.
-- Giá bán phải là số nguyên từ 1.000 đến 100.000.000 VNĐ. Form hiện chỉ hỗ trợ anime One Piece.
-- Chưa có đăng nhập, sửa tin, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
+- Giá bán phải là số nguyên từ 1.000 đến 100.000.000 VNĐ. Hỗ trợ nhập giá dạng `350k`, `3tr`, `3,5tr` hoặc số tiền đầy đủ; có thể chọn hoặc nhập tên anime.
+- Chưa có đăng nhập, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
 - Sản phẩm, giá và thông tin người bán trong danh mục mẫu phục vụ minh họa, không phải tin giao dịch thật.
 
 ## Hướng phát triển
@@ -76,3 +82,36 @@ Hoàn thiện quản lý tin đăng, bổ sung tài khoản, API và cơ sở d�
 ## Nguồn ảnh
 
 Nguồn ảnh được ghi tại [assets/sources.json](assets/sources.json). Ảnh hiện dùng để tham chiếu cho bản demo cục bộ; khi triển khai công khai hoặc thương mại cần dùng ảnh của người bán hoặc ảnh đã được cấp quyền phù hợp.
+
+## Tài liệu Word
+
+Thư mục [docx](docx/) lưu bộ tài liệu tiếng Việt, cập nhật ngày 08/11/2026:
+
+- [Tổng quan dự án](docx/01_Tong_quan_du_an.docx): mục tiêu, hiện trạng và cách đọc bộ tài liệu.
+- [Hướng dẫn sử dụng](docx/02_Huong_dan_su_dung.docx): khám phá, lọc, đăng và quản lý tin, xử lý lỗi.
+- [Tài liệu kỹ thuật](docx/03_Tai_lieu_ky_thuat.docx): cấu trúc mã, lưu trữ, quy tắc dữ liệu và cách chạy.
+- [Kiểm thử và nghiệm thu](docx/04_Kiem_thu_va_nghiem_thu.docx): kết quả đã ghi nhận, cách chạy lại và checklist bổ sung.
+- [Lộ trình phát triển](docx/05_Lo_trinh_phat_trien.docx): công việc đề xuất, thứ tự ưu tiên và tiêu chí hoàn thành.
+
+Đối chiếu mã nguồn khi triển khai; cập nhật tài liệu tương ứng khi tính năng hoặc quy tắc thay đổi.
+
+## Kiểm tra dữ liệu
+
+Chạy `node --test tests/*.test.mjs` để kiểm tra vòng đời tin, giới hạn dữ liệu, tương thích dữ liệu cũ, lỗi lưu trữ và bộ lọc.
+
+Kiểm tra trình duyệt: khởi động `node server.mjs`, sau đó chạy `node tests/browser-check.cjs` trong môi trường có thư viện Playwright và Chrome. Nếu Playwright được cài ở ngoài dự án, đặt `PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới module đó. Có thể đặt `BROWSER_CHANNEL` để dùng kênh trình duyệt khác và `SCREENSHOT_PATH` để lưu ảnh kiểm tra. Bộ kiểm thử dùng hồ sơ trình duyệt riêng.
+
+Bộ kiểm thử trình duyệt bao gồm tìm kiếm, lọc kết hợp, khoảng giá sai, yêu thích, chọn ảnh, đăng/sửa/đã bán/mở bán lại/xóa, tải lại trang, dữ liệu lỗi và thử đọc lại, đóng hộp thoại bằng Escape và kiểm tra tràn ngang ở chiều rộng 320/390/768/1280px.
+
+Nghiệm thu bổ sung: chạy `node tests/stage1-check.cjs`. Chọn `BROWSER_ENGINE=firefox` hoặc `BROWSER_ENGINE=webkit` nếu đã có runtime tương ứng của Playwright; mặc định dùng Chrome. Các biến `BASE_URL`, `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_BROWSERS_PATH`, `REPORT_PATH` và `SCREENSHOT_DIR` hỗ trợ máy chủ riêng, module/runtime ngoài dự án và lưu kết quả.
+
+Kết quả ngày 08/11/2026: **13 kiểm thử dữ liệu đạt; 14 nhóm nghiệm thu bổ sung đạt trên mỗi engine Chrome, Firefox và WebKit**. Luồng chính trên Chrome cũng đạt. Xem [báo cáo nghiệm thu](tests/acceptance-stage1.md) và [bằng chứng JSON](tests/reports/stage1-2026-11-08.json). Chưa kiểm tra Safari hoặc điện thoại thật và chưa đánh giá trợ năng toàn diện.
+
+Khi chỉnh sửa `server.mjs`, cần khởi động lại máy chủ để các module mới được phục vụ.
+
+## Dùng bộ lọc chi tiết
+
+- Có thể để trống một hoặc cả hai đầu khoảng giá; hai đầu được tính bao gồm. Giá lọc nhận số tiền từ 0 đến 100.000.000 VNĐ, hỗ trợ `350k`, `3tr`, `3,5tr`.
+- Khu vực tìm theo một phần nội dung và hỗ trợ không dấu, ví dụ `ha noi` hoặc `da nang`.
+- Trạng thái mặc định là tất cả tin. Chọn **Còn bán** để ẩn tin đã bán; **Đã bán** để xem các tin đã kết thúc.
+- Các điều kiện kết hợp đồng thời với từ khóa, danh mục, yêu thích và tin của tôi. **Xóa bộ lọc** đưa tất cả điều kiện và sắp xếp về mặc định.

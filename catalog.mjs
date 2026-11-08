@@ -1,5 +1,5 @@
-// Danh mục One Piece. Ảnh và trang nguồn được lưu tại assets/sources.json.
-export const catalog = [
+// Danh mục anime. Ảnh và trang nguồn được lưu tại assets/sources.json.
+const onePiece = [
   { id:12, name:"Luffy Gear 5 — Grandista", character:"Monkey D. Luffy", category:"figure", price:650000, condition:"Còn mới", location:"TP. Hồ Chí Minh", seller:"Minh Anh", photos:["assets/luffy-gear5.jpg"], description:"Luffy Gear 5 thuộc dòng Grandista. Đã mở hộp trưng bày trong tủ kính, còn hộp và đế. Có thể trao đổi thêm về cách đóng gói trước khi gửi.", details:{brand:"Banpresto", included:"Hộp và đế trưng bày"} },
   { id:11, name:"Bộ cosplay Luffy — size M", character:"Monkey D. Luffy", category:"cosplay", price:420000, condition:"Đã sử dụng", location:"Hà Nội", seller:"Tủ đồ Mây", photos:["assets/cosplay-luffy.jpg"], description:"Bộ Luffy với áo khoác đỏ, quần xanh và đai vàng. Đã mặc một lần, giặt sạch trước khi cất. Hãy kiểm tra các món đi kèm và số đo trước khi chọn.", details:{type:"Bộ trang phục",size:"M",included:"Áo, quần, đai, mũ và dép",measurements:"Vui lòng trao đổi số đo trước khi nhận"} },
   { id:10, name:"Gift set Luffy — cốc, sổ & móc khóa", character:"Monkey D. Luffy", category:"merch", price:220000, condition:"Còn mới", location:"Đà Nẵng", seller:"Góc Sưu Tầm", photos:["assets/luffy-giftset.jpg"], description:"Bộ quà Luffy gồm cốc, sổ và móc khóa. Phù hợp để dùng trên bàn học hoặc bổ sung vào bộ sưu tập của fan băng Mũ Rơm.", details:{type:"Gift set", dimensions:"Cốc, sổ tay và móc khóa"} },
@@ -13,3 +13,10 @@ export const catalog = [
   { id:2, name:"Set móc khóa One Piece — Break Time", character:"Băng Mũ Rơm & đồng minh", category:"merch", price:280000, condition:"Còn mới", location:"Đà Nẵng", seller:"Tiệm Mũ Rơm", photos:["assets/keychains.jpg"], description:"Bộ móc khóa acrylic Break Time với nhiều nhân vật One Piece. Màu sắc nổi bật, có khoen kim loại. Bán theo bộ các nhân vật trong ảnh.", details:{type:"Móc khóa acrylic",dimensions:"Bộ nhiều nhân vật"} },
   { id:1, name:"WCF — The Sign of Friendship", character:"Băng Mũ Rơm", category:"figure", price:950000, condition:"Còn mới", location:"Hà Nội", seller:"Nam Collection", photos:["assets/crew-wcf.jpg"], description:"Bộ WCF The Sign of Friendship tái hiện khoảnh khắc giơ tay của băng Mũ Rơm. Gồm Luffy, Zoro, Nami, Usopp, Sanji và Chopper. Bán nguyên bộ.", details:{brand:"Banpresto",included:"Bộ 6 nhân vật"} },
 ].map(product => ({ ...product, anime:"One Piece", owned:false }));
+
+const newCollections = [
+  { id:15, name:"Naruto Uzumaki — Nendoroid", anime:"Naruto Shippuden", character:"Naruto Uzumaki", price:850000, location:"TP. Hồ Chí Minh", photos:["assets/naruto-nendoroid.jpg"], description:"Figure Naruto Uzumaki dòng Nendoroid. Tin mẫu minh họa cho bộ sưu tập Naruto; kiểm tra phụ kiện và tình trạng khi giao dịch." },
+  { id:14, name:"Satoru Gojo — Nendoroid", anime:"Jujutsu Kaisen", character:"Satoru Gojo", price:900000, location:"Đà Nẵng", photos:["assets/gojo-nendoroid.jpg"], description:"Figure Satoru Gojo dòng Nendoroid từ Jujutsu Kaisen. Tin mẫu minh họa; trao đổi với người bán về hộp, đế và phụ kiện đi kèm." },
+  { id:13, name:"Anya Forger — Nendoroid", anime:"Spy × Family", character:"Anya Forger", price:720000, location:"Cần Thơ", photos:["assets/anya-nendoroid.jpg"], description:"Anya Forger trong bộ đồng phục học viện Eden, dòng Nendoroid. Tin mẫu minh họa cho người yêu Spy × Family và figure nhỏ gọn." },
+].map(product => ({ ...product, category:"figure", condition:"Còn mới", seller:"Ani Collection", owned:false, details:{brand:"Good Smile Company", scale:"Khoảng 10 cm", included:"Trao đổi thêm với người bán"} }));
+export const catalog = [...newCollections, ...onePiece];

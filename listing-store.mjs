@@ -1,3 +1,4 @@
+import { parsePrice } from "./price.mjs";
 // Quy tắc của một tin đăng được tách riêng để dễ học và kiểm tra.
 export const LISTINGS_KEY = "animarket:listings:v1";
 export const MAX_PHOTOS = 3;
@@ -18,7 +19,8 @@ function text(value, label, min, max) {
 export function validateListing(input) {
   if (!input || typeof input !== "object") throw new Error("Thông tin tin đăng không hợp lệ.");
   if (!["figure", "merch", "cosplay"].includes(input.category)) throw new Error("Vui lòng chọn danh mục.");
-  const price = typeof input.price === "string" && input.price.trim() === "" ? NaN : Number(input.price);
+  if (input.status !== undefined && !["active", "sold"].includes(input.status)) throw new Error("Trạng thái tin không hợp lệ.");
+  const price = parsePrice(input.price);
   if (!Number.isSafeInteger(price) || price < 1000 || price > 100000000) {
     throw new Error("Giá bán phải là số nguyên từ 1.000đ đến 100.000.000đ.");
   }
@@ -63,8 +65,9 @@ export function validateListing(input) {
     };
   }
   return {
+    status: input.status === undefined ? "active" : input.status,
     name: text(input.name, "tiêu đề", 5, 90),
-    anime: "One Piece",
+    anime: input.anime === undefined ? "One Piece" : text(input.anime, "bộ anime", 2, 80),
     character: text(input.character, "nhân vật", 2, 60),
     category: input.category,
     price,
@@ -112,6 +115,22 @@ export class ListingRepository {
     if (records.length >= MAX_LISTINGS) throw new Error("Bạn đã có 20 tin. Hãy xóa tin không cần nữa trước khi đăng thêm.");
     const id = Math.max(Date.now(), ...records.map(record => record.id + 1));
     return this.write([{ ...draft, id }, ...records]);
+  }
+
+  update(id, input) {
+    const records = this.read();
+    const existing = records.find(record => record.id === id);
+    if (!existing) throw new Error("Tin này không còn tồn tại.");
+    const draft = validateListing({ ...input, status: existing.status });
+    return this.write(records.map(record => record.id === id ? { ...draft, id } : record));
+  }
+
+  setStatus(id, status) {
+    const records = this.read();
+    const existing = records.find(record => record.id === id);
+    if (!existing) throw new Error("Tin này không còn tồn tại.");
+    const draft = validateListing({ ...existing, status });
+    return this.write(records.map(record => record.id === id ? { ...draft, id } : record));
   }
 
   remove(id) {

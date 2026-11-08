@@ -4,7 +4,7 @@
 
 AniMarket hướng đến một website mua bán đồ sưu tầm anime, giúp người dùng tìm món còn thiếu và đăng bán những món không còn sử dụng. Ba nhóm sản phẩm chính là figure, merchandise và cosplay.
 
-Phiên bản đầu tập trung vào One Piece để giới hạn phạm vi và hoàn thiện luồng sử dụng trước khi mở rộng sang các bộ anime khác.
+Bản cục bộ khởi đầu với One Piece và hiện có thêm Naruto Shippuden, Jujutsu Kaisen, Spy × Family; form hỗ trợ nhập tên anime.
 
 ## 2. Mục tiêu và người dùng
 
@@ -16,10 +16,10 @@ Mục tiêu gần nhất là hoàn thiện bản demo cục bộ. Mốc tiếp t
 
 ## 3. Hiện trạng
 
-Các hạng mục dưới đây được đối chiếu với mã nguồn hiện có; chưa thay thế cho kiểm thử trên trình duyệt.
+Các hạng mục dưới đây được đối chiếu với mã nguồn và kết quả nghiệm thu tự động ngày 08/11/2026; xem tests/acceptance-stage1.md để biết phạm vi và giới hạn.
 
 - [x] Giao diện khám phá sản phẩm cho máy tính và điện thoại.
-- [x] Danh mục mẫu gồm 12 sản phẩm One Piece.
+- [x] Danh mục mẫu gồm 15 sản phẩm nhiều anime; 7 Figure, 4 Merchandise, 4 Cosplay.
 - [x] Tìm kiếm không dấu, lọc danh mục và sắp xếp giá.
 - [x] Xem chi tiết và lưu yêu thích.
 - [x] Form đăng tin với trường riêng theo danh mục.
@@ -27,7 +27,8 @@ Các hạng mục dưới đây được đối chiếu với mã nguồn hiện
 - [x] Lưu tin, ảnh và yêu thích bằng localStorage.
 - [x] Xem tin của tôi và xóa tin sau khi xác nhận.
 - [x] Máy chủ Node.js phục vụ file cục bộ.
-- [ ] Sửa tin và đánh dấu đã bán.
+- [x] Sửa tin và đánh dấu đã bán.
+- [x] Lọc kết hợp khoảng giá, tình trạng, khu vực không dấu và trạng thái bán.
 - [ ] Tài khoản, API, cơ sở dữ liệu và lưu trữ ảnh trên máy chủ.
 - [ ] Triển khai công khai và quản lý nội dung.
 
@@ -56,13 +57,18 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 ### Giai đoạn 1 — Hoàn thiện bản cục bộ
 
-- [ ] Rà soát HTML, form, hiển thị ảnh và thao tác bằng bàn phím.
-- [ ] Bổ sung sửa tin và trạng thái đang bán / đã bán.
-- [ ] Kiểm tra tìm kiếm, lọc, yêu thích và quản lý tin trên điện thoại.
-- [ ] Rà soát thông báo khi dữ liệu lỗi, ảnh không hợp lệ hoặc bộ nhớ đầy.
-- [ ] Cập nhật tài liệu khi hành vi ứng dụng thay đổi.
+**Kết luận ngày 08/11/2026:** đạt phạm vi nghiệm thu tự động của bản cục bộ. Có thể bắt đầu thiết kế giai đoạn 2; chưa xác nhận trên điện thoại thật, ứng dụng Safari hoặc trình đọc màn hình.
 
-**Hoàn thành khi:** thực hiện được luồng đăng → xem → sửa → đánh dấu đã bán → xóa; tải lại trang vẫn giữ đúng dữ liệu và lỗi lưu trữ được báo rõ.
+- [x] Luồng đăng, xem, sửa, đã bán, mở bán lại, xóa và tải lại giữ dữ liệu.
+- [x] Kiểm tra riêng Figure, Merchandise, Cosplay và đổi danh mục khi sửa.
+- [x] Kiểm tra ảnh JPG/PNG/WebP, tối đa 3 ảnh, ảnh hỏng, sai loại, vượt 5 MB và vượt 40 megapixel; thay/xóa ảnh.
+- [x] Kiểm tra lưu trữ bị chặn, quota thực đầy, dữ liệu lỗi, thử đọc lại và giới hạn 20 tin.
+- [x] Kiểm tra đồng bộ sửa, trạng thái, yêu thích, xóa giữa hai tab, kể cả khi ảnh phóng to đang mở.
+- [x] Kiểm tra bàn phím, focus trong hộp thoại và nội dung dài tại 320/390/768/1280px.
+- [x] 13 kiểm thử dữ liệu/bộ lọc/giá đạt; 14 nhóm nghiệm thu bổ sung đạt trên mỗi engine Chrome, Firefox và WebKit.
+- [x] Cập nhật checklist, bằng chứng JSON và tài liệu Word theo phiên bản hiện tại.
+
+**Giới hạn:** WebKit tự động không tương đương Safari hoặc iPhone thật. Các kiểm tra thực địa và trợ năng toàn diện vẫn cần hoàn tất trước phát hành, được liệt kê riêng ở mục 7.
 
 ### Giai đoạn 2 — Thiết kế dữ liệu và backend
 
@@ -111,19 +117,26 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 ## 7. Checklist nghiệm thu bản cục bộ
 
-- [ ] Chạy được bằng `node server.mjs`, trang và ảnh tải đầy đủ.
-- [ ] Khi chưa có tin tự đăng, có 12 tin mẫu, mỗi danh mục 4 tin.
-- [ ] Tìm `toc gia` ra tin tóc giả; từ khóa không khớp hiển thị trạng thái rỗng.
-- [ ] Lọc và sắp xếp hoạt động khi kết hợp với yêu thích hoặc tin của tôi.
-- [ ] Yêu thích được giữ sau khi tải lại trang nếu trình duyệt cho phép lưu.
-- [ ] Đăng tin hợp lệ làm cập nhật danh sách và bộ đếm danh mục.
-- [ ] Form chặn giá ngoài khoảng 1.000–100.000.000 VNĐ, mô tả dưới 20 ký tự và ảnh sai loại hoặc vượt giới hạn.
-- [ ] Từ chối đăng quá 20 tin; báo lỗi khi không thể lưu dữ liệu.
-- [ ] Tin và ảnh còn sau khi tải lại trên cùng trình duyệt và địa chỉ web.
-- [ ] Hủy xác nhận xóa giữ nguyên tin; xác nhận xóa loại bỏ đúng tin.
-- [ ] Hộp chi tiết và form có thể đóng; thao tác chính dùng được bằng bàn phím và trên màn hình nhỏ.
+- [x] Máy chủ phục vụ trang, module và ảnh; không phục vụ tài liệu hoặc cấu hình ngoài danh sách cho phép.
+- [x] Khi chưa có tin tự đăng, hiển thị 15 tin mẫu: 7 Figure, 4 Merchandise, 4 Cosplay.
+- [x] Tìm `toc gia` ra tin tóc giả; từ khóa không khớp hiển thị trạng thái rỗng.
+- [x] Tìm kiếm, danh mục, anime, khoảng giá, tình trạng, khu vực và trạng thái bán kết hợp; yêu thích/tin của tôi hoạt động với lọc và sắp xếp.
+- [x] Yêu thích và tin/ảnh còn sau tải lại trên cùng trình duyệt và địa chỉ web.
+- [x] Đăng tin cập nhật danh sách và bộ đếm; kiểm tra từng danh mục và chuyển danh mục khi sửa.
+- [x] Form chặn giá ngoài 1.000–100.000.000 VNĐ, mô tả dưới 20 ký tự, liên hệ sai, ảnh sai loại/hỏng/vượt giới hạn.
+- [x] Chặn đăng quá 20 tin; quota thực đầy không làm mất bản nháp hoặc báo lưu thành công.
+- [x] Hủy xác nhận xóa giữ nguyên tin; xác nhận xóa loại bỏ đúng tin và yêu thích liên quan.
+- [x] Đã bán ẩn liên kết gọi điện; mở bán lại khôi phục liên kết; tải lại giữ trạng thái.
+- [x] Hộp thoại đóng theo từng lớp; Tab và Escape giữ/khôi phục focus; không tràn ngang với nội dung dài tại 4 kích thước.
+- [x] Hai tab cập nhật nội dung, yêu thích và trạng thái; xóa tin đóng cả hộp chi tiết và ảnh phóng to ở tab còn lại.
 
-Sau khi bổ sung sửa tin và đánh dấu đã bán, mở rộng checklist để kiểm tra hai luồng này và khả năng lưu trạng thái sau khi tải lại.
+Báo cáo: [tests/acceptance-stage1.md](tests/acceptance-stage1.md). Dữ liệu kết quả: [tests/reports/stage1-2026-11-08.json](tests/reports/stage1-2026-11-08.json).
+
+### Kiểm tra thực địa còn lại trước phát hành
+
+- [ ] Safari trên macOS và iPhone thật; Android với ảnh chụp/chọn từ thư viện, thao tác cảm ứng và bàn phím ảo.
+- [ ] Trình đọc màn hình và đánh giá trợ năng toàn diện.
+- [ ] Kiểm tra hành vi trong chế độ riêng tư, chính sách lưu trữ và quota của thiết bị đích.
 
 ## 8. Lưu ý khi phát triển
 

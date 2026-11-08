@@ -7,8 +7,10 @@ const files = new Map([
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/price.mjs", ["price.mjs", "text/javascript; charset=utf-8"]],
   ["/catalog.mjs", ["catalog.mjs", "text/javascript; charset=utf-8"]],
   ["/listing-store.mjs", ["listing-store.mjs", "text/javascript; charset=utf-8"]],
+  ["/market-filters.mjs", ["market-filters.mjs", "text/javascript; charset=utf-8"]],
 ]);
 const port = Number(process.env.PORT || 5173);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("PORT phải là số nguyên từ 1024 đến 65535.");

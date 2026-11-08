@@ -82,5 +82,26 @@
     "page_url": "https://blog.livedoor.jp/onepiece_figure/archives/54926742.html",
     "bytes": 267825,
     "mime": "image/jpeg"
+  },
+  {
+    "file": "naruto-nendoroid.jpg",
+    "image_url": "https://www.goodsmile.com/gsc-webrevo-sdk-storage-prd/product/image/3724/w6bqz1NTXLeyfvrB7JUmG2SgYi5xpZk3.jpg",
+    "page_url": "https://www.goodsmile.com/en/product/3724/Nendoroid%2BNaruto%2BUzumaki",
+    "bytes": 61062,
+    "mime": "image/jpeg"
+  },
+  {
+    "file": "gojo-nendoroid.jpg",
+    "image_url": "https://images.goodsmile.info/cgm/images/product/20201204/10491/78229/large/1f267b1880bfeb45f05a0559d0de81cb.jpg",
+    "page_url": "https://www.goodsmile.info/en/product/10491/Nendoroid%2BSatoru%2BGojo.html",
+    "bytes": 92090,
+    "mime": "image/jpeg"
+  },
+  {
+    "file": "anya-nendoroid.jpg",
+    "image_url": "https://images.goodsmile.info/cgm/images/product/20220609/12801/99713/large/a2c690c2d8ec02179247baea1eb59dc5.jpg",
+    "page_url": "https://www.goodsmile.info/en/product/12801/Nendoroid%2BAnya%2BForger.html",
+    "bytes": 126509,
+    "mime": "image/jpeg"
   }
 ]

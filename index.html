@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Khám phá figure, merchandise và cosplay One Piece trên AniMarket. Mua bán đồ sưu tầm, tìm món còn thiếu và trao lại niềm đam mê.">
+  <meta name="description" content="Khám phá figure, merchandise và cosplay anime trên AniMarket. Mua bán đồ sưu tầm, tìm món còn thiếu và trao lại niềm đam mê.">
   <meta name="theme-color" content="#132d35">
-  <title>AniMarket — Chợ đồ sưu tầm One Piece</title>
+  <title>AniMarket — Chợ đồ sưu tầm anime</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <div class="announcement">ONE PIECE COLLECTION <span>Figure · Merchandise · Cosplay</span></div>
+  <div class="announcement">ANIME LOVERS, ASSEMBLE <span>Figure · Merchandise · Cosplay</span></div>
   <header class="header">
-    <a class="logo" href="./" aria-label="AniMarket trang chủ"><span class="logo-mark" aria-hidden="true">a<span>✦</span></span>ani<span>market</span></a>
+    <a class="logo" href="./" aria-label="AniMarket trang chủ"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="currentColor"/><path d="M12 33 23 13h4l10 20h-7l-5-11-6 11Z" fill="#faf9f5"/><path d="m35 6 2.1 5.9L43 14l-5.9 2.1L35 22l-2.1-5.9L27 14l5.9-2.1Z" fill="#e76637"/></svg><span class="brand-name">ani<span>market</span><small>YOUR ANIME UNIVERSE</small></span></a>
     <nav aria-label="Điều hướng chính">
       <a href="#market">Khám phá</a>
       <button type="button" data-jump-category="cosplay">Góc cosplay</button>
@@ -27,19 +27,18 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span></span> KHỞI HÀNH CÙNG BĂNG MŨ RƠM</p>
-        <h1 id="hero-title">Kho báu mới.<br><span>Đúng chất One Piece.</span></h1>
-        <p class="hero-description">Từ figure Gear 5 đến bộ cosplay cho lần hóa thân tiếp theo. Tìm món còn thiếu, trao lại món từng yêu.</p>
+        <p class="eyebrow"><span></span> MỖI ĐAM MÊ, MỘT VŨ TRỤ</p>
+        <h1 id="hero-title">Đa vũ trụ anime.<br><span>Chung một đam mê.</span></h1>
+        <p class="hero-description">Từ Naruto, Jujutsu Kaisen, Spy × Family đến One Piece. Figure, merchandise và cosplay cho mọi bộ sưu tập. Tìm món còn thiếu, trao lại món từng yêu.</p>
         <div class="hero-actions"><a class="button button-dark" href="#market">Khám phá ngay <span aria-hidden="true">↗</span></a><button class="text-link" type="button" data-jump-category="cosplay">Săn đồ cosplay <span aria-hidden="true">→</span></button></div>
         <div class="hero-tags"><span>Figure & mô hình</span><span>Merchandise</span><span>Trang phục & phụ kiện</span></div>
       </div>
-      <div class="hero-art">
-        <div class="hero-orbit" aria-hidden="true"></div>
-        <span class="hero-watermark" aria-hidden="true">GEAR 5</span>
-        <span class="hero-star" aria-hidden="true">✦</span>
-        <img class="hero-product" src="assets/luffy-gear5.jpg" alt="Figure Monkey D. Luffy Gear 5 Grandista" width="520" height="520" fetchpriority="high">
-        <div class="hero-product-label"><div><span>MONKEY D. LUFFY</span><strong>Gear 5 · Grandista</strong></div><button type="button" data-open-product="12" aria-label="Xem figure Luffy Gear 5">↗</button></div>
-        <div class="hero-mini"><img src="assets/zoro-grandista.jpg" alt="Figure Zoro Grandista" width="88" height="105"><div><span>CÙNG BỘ SƯU TẬP</span><strong>Roronoa Zoro</strong><button type="button" data-open-product="8">Xem món đồ →</button></div></div>
+      <div class="hero-art hero-collection" aria-label="Bộ sưu tập từ nhiều anime">
+        <div class="collection-heading"><span>BỘ SƯU TẬP KHÔNG GIỚI HẠN</span><span aria-hidden="true">✦</span></div>
+        <button type="button" class="collection-card collection-naruto" data-open-product="15"><span>NARUTO SHIPPUDEN</span><img src="assets/naruto-nendoroid.jpg" alt="Figure Naruto Uzumaki" width="300" height="340" fetchpriority="high"><strong>Naruto Uzumaki <span>↗</span></strong></button>
+        <button type="button" class="collection-card collection-gojo" data-open-product="14"><span>JUJUTSU KAISEN</span><img src="assets/gojo-nendoroid.jpg" alt="Figure Satoru Gojo" width="300" height="340"><strong>Satoru Gojo <span>↗</span></strong></button>
+        <button type="button" class="collection-card collection-anya" data-open-product="13"><span>SPY × FAMILY</span><img src="assets/anya-nendoroid.jpg" alt="Figure Anya Forger" width="300" height="340"><strong>Anya Forger <span>↗</span></strong></button>
+        <p class="collection-caption">Nhân vật bạn yêu. Món đồ bạn tìm.</p>
       </div>
     </section>
 
@@ -50,9 +49,15 @@
     </div>
 
     <section id="market" class="market" aria-labelledby="market-title">
-      <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ ONE PIECE</p><h2 id="market-title">Tìm thấy món đúng gu<span>.</span></h2></div><p>Những món đồ chờ một chủ nhân mới.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ THẾ GIỚI ANIME</p><h2 id="market-title">Tìm thấy món đúng gu<span>.</span></h2></div><p>Những món đồ chờ một chủ nhân mới.</p></div>
+      <div id="storage-warning" class="storage-warning" role="alert" hidden>
+        <strong>Dữ liệu trên thiết bị cần được kiểm tra</strong>
+        <p id="storage-message"></p>
+        <p>Hãy sao lưu trước khi chỉnh sửa hoặc xóa bộ nhớ trình duyệt. Bản sao có thể chứa ảnh và số điện thoại của bạn.</p>
+        <div class="storage-actions"><button type="button" class="button button-outline" id="backup-storage">Sao lưu dữ liệu gốc</button><button type="button" class="button button-outline" id="retry-storage">Thử đọc lại</button></div>
+      </div>
       <form class="search-row" id="search-form" role="search">
-        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="sr-only">Tìm món đồ hoặc nhân vật</span><input id="search" type="search" placeholder="Tìm Luffy, Zoro, figure, bộ cosplay..." autocomplete="off"></label>
+        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="sr-only">Tìm món đồ hoặc nhân vật</span><input id="search" type="search" placeholder="Tìm Naruto, Gojo, Anya, Luffy, cosplay..." autocomplete="off"></label>
         <label class="sort-label"><span class="sr-only">Sắp xếp tin đăng</span><select id="sort"><option value="newest">Mới nhất</option><option value="price-asc">Giá thấp đến cao</option><option value="price-desc">Giá cao đến thấp</option></select></label>
       </form>
       <div class="filter-row">
@@ -64,17 +69,37 @@
         </div>
         <div class="filter-checks"><label><input type="checkbox" id="saved-only"> Yêu thích</label><label><input type="checkbox" id="mine-only"> Tin của tôi</label></div>
       </div>
-      <div class="results-meta"><p id="result-count" aria-live="polite"></p><span>One Piece · Grand Line awaits</span></div>
+      <fieldset class="advanced-filters">
+        <legend>Lọc chi tiết</legend>
+        <div class="advanced-filter-grid">
+          <label class="field">Giá từ (VNĐ)<input id="min-price" type="text" maxlength="30" placeholder="Ví dụ: 300k hoặc 3tr" aria-describedby="filter-error"></label>
+          <label class="field">Giá đến (VNĐ)<input id="max-price" type="text" maxlength="30" placeholder="Ví dụ: 300k hoặc 3tr" aria-describedby="filter-error"></label>
+          <label class="field">Bộ anime<select id="filter-anime"><option value="">Tất cả anime</option></select></label>
+          <label class="field">Tình trạng<select id="filter-condition"><option value="">Tất cả tình trạng</option><option>Nguyên seal</option><option>Còn mới</option><option>Đã sử dụng</option><option>Có lỗi / thiếu phụ kiện</option></select></label>
+          <label class="field">Khu vực<input id="filter-location" type="search" placeholder="Ví dụ: ha noi" maxlength="80"></label>
+          <label class="field">Trạng thái bán<select id="filter-status"><option value="">Tất cả tin</option><option value="active">Còn bán</option><option value="sold">Đã bán</option></select></label>
+        </div>
+        <p id="filter-error" class="form-error" role="alert" hidden></p>
+        <div class="filter-footer"><p>Khu vực hỗ trợ tìm không dấu. Có thể kết hợp các bộ lọc.</p><button type="button" class="button button-outline" id="clear-filters">Xóa bộ lọc</button></div>
+      </fieldset>
+      <div class="results-meta"><p id="result-count" aria-live="polite"></p><span>Nhiều vũ trụ · Chung đam mê</span></div>
       <div class="product-grid" id="product-grid"></div>
       <div class="empty-state" id="empty-state" hidden><span aria-hidden="true">✧</span><h3 id="empty-title">Chưa tìm thấy món phù hợp</h3><p id="empty-description">Thử từ khóa khác hoặc xem thêm các danh mục nhé.</p><button type="button" class="button button-dark" id="reset-filters">Xem tất cả tin</button></div>
     </section>
 
     <section class="sell-banner"><div><p class="eyebrow">BỘ SƯU TẬP CẦN MỘT CHƯƠNG MỚI?</p><h2>Trao lại món đồ.<br>Giữ lại niềm đam mê.</h2><p>Đăng figure, merchandise hoặc cosplay của bạn để tìm người cùng sở thích.</p></div><button type="button" class="button button-light" data-open-listing>Đăng món đồ đầu tiên <span aria-hidden="true">↗</span></button><span class="banner-star" aria-hidden="true">✦</span></section>
   </main>
-  <footer><a class="footer-logo" href="./">animarket<span>✦</span></a><span>Chợ đồ sưu tầm dành cho người yêu anime.</span><a href="#hero-title">Lên đầu trang ↑</a></footer>
+  <footer><a class="footer-logo logo" href="./" aria-label="AniMarket trang chủ"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="currentColor"/><path d="M12 33 23 13h4l10 20h-7l-5-11-6 11Z" fill="#faf9f5"/><path d="m35 6 2.1 5.9L43 14l-5.9 2.1L35 22l-2.1-5.9L27 14l5.9-2.1Z" fill="#e76637"/></svg><span class="brand-name">ani<span>market</span></span></a><span>Chợ đồ sưu tầm dành cho người yêu anime.</span><a href="#hero-title">Lên đầu trang ↑</a></footer>
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
   <dialog id="product-dialog" aria-labelledby="dialog-title"><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng chi tiết">×</button><div id="dialog-content"></div></dialog>
+
+  <dialog id="image-dialog" aria-label="Xem ảnh phóng to">
+    <div class="zoom-heading"><div><span class="zoom-eyebrow">CẬN CẢNH SẢN PHẨM</span><p id="zoom-caption"></p></div><button type="button" id="close-image" aria-label="Đóng ảnh phóng to">×</button></div>
+    <div id="zoom-viewport"><img id="zoom-image" alt="" draggable="false"></div>
+    <button type="button" class="zoom-nav" id="zoom-prev" aria-label="Ảnh trước">‹</button><button type="button" class="zoom-nav" id="zoom-next" aria-label="Ảnh tiếp theo">›</button>
+    <div class="zoom-bottom"><div class="zoom-toolbar"><span id="zoom-count"></span><span class="zoom-divider"></span><button type="button" id="zoom-out" aria-label="Thu nhỏ ảnh">−</button><output id="zoom-level" aria-live="polite">100%</output><button type="button" id="zoom-in" aria-label="Phóng to ảnh">＋</button><span class="zoom-divider"></span><button type="button" id="zoom-reset">Đặt lại</button></div><p id="zoom-help">Bấm ảnh để phóng to · Esc hoặc bấm nền để đóng</p></div>
+  </dialog>
 
   <dialog id="listing-dialog" aria-labelledby="listing-title">
     <button type="button" class="close-dialog" id="close-listing" aria-label="Đóng form đăng bán">×</button>
@@ -84,9 +109,9 @@
       <div class="form-grid">
         <label class="field field-wide">Tiêu đề tin <span>*</span><input name="name" id="listing-name" minlength="5" maxlength="90" placeholder="Ví dụ: Bộ cosplay Luffy — size M, đủ phụ kiện" required></label>
         <label class="field">Danh mục <span>*</span><select name="category" id="listing-category" required><option value="figure">Figure & mô hình</option><option value="merch">Merchandise</option><option value="cosplay">Cosplay</option></select></label>
-        <label class="field">Bộ anime<input value="One Piece" readonly aria-label="Bộ anime One Piece"></label>
-        <label class="field">Nhân vật <span>*</span><input name="character" minlength="2" maxlength="60" placeholder="Monkey D. Luffy" list="character-options"  required><datalist id="character-options"><option value="Monkey D. Luffy"></option><option value="Roronoa Zoro"></option><option value="Nami"></option><option value="Sanji"></option><option value="Tony Tony Chopper"></option><option value="Nico Robin"></option><option value="Trafalgar Law"></option><option value="Portgas D. Ace"></option></datalist></label><option value="Shanks"></option>
-        <label class="field">Giá bán (VNĐ) <span>*</span><input name="price" type="number" min="1000" max="100000000" step="1" inputmode="numeric" placeholder="350000" required></label>
+        <label class="field">Bộ anime <span>*</span><input name="anime" id="listing-anime" list="anime-options" minlength="2" maxlength="80" placeholder="Chọn hoặc nhập tên anime" required><datalist id="anime-options"><option value="One Piece"><option value="Naruto Shippuden"><option value="Jujutsu Kaisen"><option value="Spy × Family"><option value="Demon Slayer"><option value="Attack on Titan"><option value="Haikyuu!!"><option value="Frieren"></datalist></label>
+        <label class="field">Nhân vật <span>*</span><input name="character" minlength="2" maxlength="60" placeholder="Naruto, Gojo, Anya, Luffy..." list="character-options"  required><datalist id="character-options"><option value="Naruto Uzumaki"></option><option value="Satoru Gojo"></option><option value="Anya Forger"></option><option value="Tanjiro Kamado"></option><option value="Monkey D. Luffy"></option><option value="Roronoa Zoro"></option><option value="Nami"></option><option value="Sanji"></option><option value="Tony Tony Chopper"></option><option value="Nico Robin"></option><option value="Trafalgar Law"></option><option value="Portgas D. Ace"></option><option value="Shanks"></option></datalist></label>
+        <label class="field">Giá bán (VNĐ) <span>*</span><input name="price" id="listing-price" type="text" maxlength="30" placeholder="Ví dụ: 350k, 3tr, 3,5tr" aria-describedby="price-preview" required><small id="price-preview" class="field-help" aria-live="polite">Nhập 3tr = 3.000.000đ · 350k = 350.000đ</small></label>
         <label class="field">Tình trạng <span>*</span><select name="condition" required><option value="">Chọn tình trạng</option><option>Nguyên seal</option><option>Còn mới</option><option>Đã sử dụng</option><option>Có lỗi / thiếu phụ kiện</option></select></label>
         <label class="field">Khu vực <span>*</span><input name="location" minlength="2" maxlength="80" placeholder="Quận / huyện, tỉnh / thành phố" required></label>
       </div>

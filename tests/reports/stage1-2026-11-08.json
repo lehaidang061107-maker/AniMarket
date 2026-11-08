@@ -1,0 +1,195 @@
+{
+  "scope": "Local desktop automated acceptance; physical devices and Safari app not tested",
+  "unit_tests": 13,
+  "runs": [
+    {
+      "date": "2026-11-08T14:48:18.587Z",
+      "engine": "chromium",
+      "version": "156.0.8078.80",
+      "results": [
+        {
+          "name": "catalog assets and server allowlist",
+          "status": "pass"
+        },
+        {
+          "name": "figure create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "merch create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "cosplay create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "required fields and invalid price description contact cosplay fields",
+          "status": "pass"
+        },
+        {
+          "name": "photo types corruption size dimensions count and replacement",
+          "status": "pass"
+        },
+        {
+          "name": "actual localStorage quota failure keeps draft and saved data",
+          "status": "pass"
+        },
+        {
+          "name": "blocked storage read and write are explained without page crash",
+          "status": "pass"
+        },
+        {
+          "name": "corrupt favorites preserve raw value and recover on retry",
+          "status": "pass"
+        },
+        {
+          "name": "favorites write failure remains in session and shows warning",
+          "status": "pass"
+        },
+        {
+          "name": "maximum 20 listings is enforced in form",
+          "status": "pass"
+        },
+        {
+          "name": "two tabs sync edit sell favorite delete including open zoom",
+          "status": "pass"
+        },
+        {
+          "name": "long text stays escaped and fits narrow layouts",
+          "status": "pass"
+        },
+        {
+          "name": "keyboard opens form traps focus closes nested image and returns focus",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-08T14:48:24.932Z",
+      "engine": "firefox",
+      "version": "153.0",
+      "results": [
+        {
+          "name": "catalog assets and server allowlist",
+          "status": "pass"
+        },
+        {
+          "name": "figure create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "merch create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "cosplay create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "required fields and invalid price description contact cosplay fields",
+          "status": "pass"
+        },
+        {
+          "name": "photo types corruption size dimensions count and replacement",
+          "status": "pass"
+        },
+        {
+          "name": "actual localStorage quota failure keeps draft and saved data",
+          "status": "pass"
+        },
+        {
+          "name": "blocked storage read and write are explained without page crash",
+          "status": "pass"
+        },
+        {
+          "name": "corrupt favorites preserve raw value and recover on retry",
+          "status": "pass"
+        },
+        {
+          "name": "favorites write failure remains in session and shows warning",
+          "status": "pass"
+        },
+        {
+          "name": "maximum 20 listings is enforced in form",
+          "status": "pass"
+        },
+        {
+          "name": "two tabs sync edit sell favorite delete including open zoom",
+          "status": "pass"
+        },
+        {
+          "name": "long text stays escaped and fits narrow layouts",
+          "status": "pass"
+        },
+        {
+          "name": "keyboard opens form traps focus closes nested image and returns focus",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-08T14:48:16.010Z",
+      "engine": "webkit",
+      "version": "26.5",
+      "results": [
+        {
+          "name": "catalog assets and server allowlist",
+          "status": "pass"
+        },
+        {
+          "name": "figure create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "merch create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "cosplay create edit reload and category switch",
+          "status": "pass"
+        },
+        {
+          "name": "required fields and invalid price description contact cosplay fields",
+          "status": "pass"
+        },
+        {
+          "name": "photo types corruption size dimensions count and replacement",
+          "status": "pass"
+        },
+        {
+          "name": "actual localStorage quota failure keeps draft and saved data",
+          "status": "pass"
+        },
+        {
+          "name": "blocked storage read and write are explained without page crash",
+          "status": "pass"
+        },
+        {
+          "name": "corrupt favorites preserve raw value and recover on retry",
+          "status": "pass"
+        },
+        {
+          "name": "favorites write failure remains in session and shows warning",
+          "status": "pass"
+        },
+        {
+          "name": "maximum 20 listings is enforced in form",
+          "status": "pass"
+        },
+        {
+          "name": "two tabs sync edit sell favorite delete including open zoom",
+          "status": "pass"
+        },
+        {
+          "name": "long text stays escaped and fits narrow layouts",
+          "status": "pass"
+        },
+        {
+          "name": "keyboard opens form traps focus closes nested image and returns focus",
+          "status": "pass"
+        }
+      ]
+    }
+  ]
+}
