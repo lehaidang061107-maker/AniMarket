@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
+  <base href="/">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Khám phá figure, merchandise và cosplay anime trên AniMarket. Mua bán đồ sưu tầm, tìm món còn thiếu và trao lại niềm đam mê.">
@@ -93,6 +94,7 @@
         <p id="filter-error" class="form-error" role="alert" hidden></p>
         <div class="filter-footer"><p>Khu vực hỗ trợ tìm không dấu. Có thể kết hợp các bộ lọc.</p><button type="button" class="button button-outline" id="clear-filters">Xóa bộ lọc</button></div>
       </fieldset>
+      <div id="seller-page" class="seller-page" hidden></div>
       <div class="results-meta"><p id="result-count" aria-live="polite"></p><span>Nhiều vũ trụ · Chung đam mê</span></div>
       <p id="connection-status" class="field-help" role="status"></p>
       <div id="api-error" class="form-error" role="alert" hidden><span></span> <button type="button" id="retry-api">Thử lại</button></div>
@@ -114,12 +116,13 @@
         <label class="field" id="account-name-field" hidden>Tên hiển thị<input id="account-name" name="name" minlength="2" maxlength="50" autocomplete="nickname" disabled></label>
         <label class="field">Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
         <label class="field">Mật khẩu<input id="account-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" aria-describedby="password-help" required></label>
+        <button type="button" class="text-link" id="forgot-password">Quên mật khẩu?</button>
         <p id="password-help" class="field-help">Mật khẩu từ 12 đến 128 ký tự.</p>
         <p id="account-error" class="form-error" role="alert" hidden></p>
         <div class="form-actions"><button class="button button-primary" id="account-submit" type="submit">Đăng nhập</button><button class="text-link" id="account-switch" type="button">Chưa có tài khoản? Đăng ký</button></div>
       </form>
     </div>
-    <div id="account-member" hidden><div class="form-heading"><h2>Tài khoản của bạn</h2><p id="account-display-name"></p></div><button type="button" class="button button-outline" id="logout">Đăng xuất</button></div>
+    <div id="account-member" hidden><div class="form-heading"><h2>Tài khoản của bạn</h2><p id="account-display-name"></p></div><div class="feature-actions"><button type="button" class="button button-outline" id="open-profile">Sửa hồ sơ</button><button type="button" class="button button-outline" id="open-orders">Đơn cũ</button><button type="button" class="button button-outline" id="open-trades">Lịch sử giao dịch</button><button type="button" class="button button-outline" id="open-chat-admin" hidden>Báo cáo trò chuyện</button><button type="button" class="button button-outline" id="open-admin" hidden>Quản lý báo cáo</button><button type="button" class="button button-outline" id="logout">Đăng xuất</button></div></div>
   </dialog>
 
   <dialog id="product-dialog" aria-labelledby="dialog-title"><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng chi tiết">×</button><div id="dialog-content"></div></dialog>
@@ -149,6 +152,7 @@
       <fieldset class="category-fields" id="fields-merch" hidden disabled><legend>Thông tin merchandise</legend><div class="form-grid"><label class="field">Loại món đồ<input name="merch-type" maxlength="60" placeholder="Acrylic stand, móc khóa, huy hiệu..."></label><label class="field">Kích thước / số lượng<input name="dimensions" maxlength="80" placeholder="Cao 12 cm / bộ 3 chiếc"></label></div></fieldset>
       <fieldset class="category-fields" id="fields-cosplay" hidden disabled><legend>Thông tin cosplay</legend><div class="form-grid"><label class="field">Loại đồ <span>*</span><select name="cosplay-type" required><option value="">Chọn loại đồ</option><option>Bộ trang phục</option><option>Tóc giả</option><option>Giày</option><option>Đạo cụ</option><option>Phụ kiện</option></select></label><label class="field">Kích cỡ <span>*</span><select name="size" required><option value="">Chọn kích cỡ</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>Freesize</option><option>Theo số đo</option><option>Không áp dụng</option></select></label><label class="field">Số đo / ghi chú kích cỡ<input name="measurements" maxlength="200" placeholder="Ngực 88 cm, eo 68 cm; đã chỉnh tay áo..."></label><label class="field">Các món đi kèm<input name="cosplay-included" maxlength="200" placeholder="Áo, quần, đai; không kèm tóc giả..."></label></div></fieldset>
       <div class="form-grid"><label class="field field-wide">Mô tả chi tiết <span>*</span><textarea name="description" minlength="20" maxlength="1500" rows="4" placeholder="Mô tả thời gian sử dụng, lỗi hoặc chi tiết còn thiếu, cách nhận hàng..." required></textarea></label><label class="field">Tên người bán <span>*</span><input name="seller" minlength="2" maxlength="50" autocomplete="name" placeholder="Tên của bạn" required></label><label class="field">Điện thoại liên hệ <span>*</span><input name="contact" type="tel" minlength="9" maxlength="20" autocomplete="tel" placeholder="Số điện thoại người mua có thể liên hệ" required></label></div>
+      <fieldset id="server-listing-fields" class="category-fields" hidden disabled><legend>Thông tin bán hàng</legend><div class="form-grid"><label class="field">Số lượng còn lại (gồm hàng đang giữ)<input name="stock" type="number" min="0" max="10000" value="1" required></label><label class="field">Trạng thái<select name="status"><option value="active">Còn bán</option><option value="reserved">Đang giữ chỗ</option><option value="sold">Đã bán</option></select></label><label class="field">Giữ chỗ đến (chỉ khi đang giữ chỗ)<input name="reservedUntil" type="datetime-local"></label><label class="field">Nguồn gốc<select name="authenticity"><option value="unknown">Chưa xác định</option><option value="authentic">Chính hãng (người bán khai báo)</option><option value="unofficial">Không chính hãng</option></select></label><label class="field">Liên hệ qua điện thoại<select name="publicPhone"><option value="true">Cho phép xem số điện thoại</option><option value="false">Chỉ liên hệ qua chat</option></select></label><label class="field">Còn hộp<select name="hasBox"><option value="false">Không</option><option value="true">Có</option></select></label><label class="field field-wide">Lỗi / thiếu sót<textarea name="defects" maxlength="500"></textarea></label></div><p class="field-help">Tin đã bán có tồn kho 0. Tin còn bán hoặc giữ chỗ cần tồn kho dương. Giữ chỗ tối đa 7 ngày.</p></fieldset>
       <p class="storage-note">Tin và ảnh được lưu trên trình duyệt hiện tại. Số điện thoại sẽ xuất hiện trong chi tiết tin của bạn.</p>
       <p id="form-error" class="form-error" role="alert" tabindex="-1" hidden></p>
       <div class="form-actions"><button type="button" class="button button-outline" id="cancel-listing">Để sau</button><button type="submit" class="button button-primary" id="submit-listing">Đăng tin ngay ↗</button></div>

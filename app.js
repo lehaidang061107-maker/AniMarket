@@ -1,3 +1,6 @@
+import { setupSocial } from "./social-ui.mjs";
+import { setupLegacyOrders } from "./commerce-ui.mjs";
+import { setupMarketplace } from "./marketplace-ui.mjs";
 import { api, uploadPhoto } from "./api-client.mjs";
 import { parsePrice, shortPrice } from "./price.mjs";
 import { catalog } from "./catalog.mjs";
@@ -16,6 +19,12 @@ let remoteTimer, remoteRequest = 0, remoteController;
 const uploadedPhotos = new Map();
 let accountSyncError = "", connecting = false;
 let mutationBusy = false;
+const featureDialogs = [];
+let legacyOrders, marketplace, social;
+const sellerRoute = /^\/nguoi-ban\/([0-9a-f-]{36})$/.exec(location.pathname);
+let sellerPageId = sellerRoute?.[1] || null;
+let linkedListing = false;
+let routeError = "";
 const productId = value => backendMode ? value : Number(value);
 
 const categoryNames = { figure:"Figure", merch:"Merchandise", cosplay:"Cosplay" };
@@ -122,6 +131,10 @@ function resetFilters() {
   for (const input of [minPrice, maxPrice, conditionFilter, locationFilter, statusFilter, animeFilter]) input.value = "";
   setCategory("all");
 }
+function leaveSellerPage() {
+  if(!sellerPageId)return;
+  sellerPageId=null;routeError='';$('#seller-page').hidden=true;history.replaceState({},'','/');
+}
 function scrollToMarket() { $("#market").scrollIntoView({ behavior:"smooth" }); }
 
 // Lọc → sắp xếp → tạo các thẻ sản phẩm. Bộ đếm luôn tính từ dữ liệu hiện có.
@@ -163,7 +176,7 @@ function paintProducts() {
       <div class="product-visual">
         <button class="art-button" type="button" data-detail="${product.id}" aria-label="Xem chi tiết ${escapeHtml(product.name)}">${photoMarkup(product)}</button>
         <button type="button" class="favorite-button" data-favorite="${product.id}" aria-label="${saved ? "Bỏ lưu" : "Lưu"} ${escapeHtml(product.name)}" aria-pressed="${saved}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
-        <span class="condition">${product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span>${product.owned ? '<span class="own-badge">Tin của bạn</span>' : ""}
+        <span class="condition">${product.hidden ? 'Đã bị ẩn' : product.status === 'reserved' ? 'Đang giữ chỗ' : product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span>${product.owned ? '<span class="own-badge">Tin của bạn</span>' : ""}
       </div>
       <p class="product-category">${categoryNames[product.category]} <span>·</span> ${escapeHtml(product.anime)}</p>
       <h3 class="product-title"><button type="button" class="title-button" data-detail="${product.id}">${escapeHtml(product.name)}</button></h3>
@@ -183,21 +196,24 @@ function attributeMarkup(product) {
     .map(([key, value]) => `<div><dt>${labels[key]}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
 }
 function showDetails(id, photoIndex = 0) {
-  const product = allProducts().find(item => item.id === id);
+  const product = allProducts().find(item => item.id === id) || (backendMode && currentProduct?.id===id ? currentProduct : null);
   if (!product) return;
   currentProduct = product;
+  social?.recordView(product);
   photoIndex = Math.min(photoIndex, product.photos.length - 1);
   $("#dialog-content").innerHTML = `<div class="detail-layout">
     <div class="detail-gallery"><button type="button" class="detail-art" id="detail-photo" data-zoom="${photoIndex}" aria-label="Phóng to ảnh sản phẩm">${photoMarkup(product, photoIndex, false)}<span class="zoom-hint">⤢ Nhấn để phóng to</span></button>
       ${product.photos.length > 1 ? `<div class="gallery-thumbs">${product.photos.map((photo, index) => `<button type="button" data-photo="${index}" aria-label="Xem ảnh ${index + 1}" aria-pressed="${index === photoIndex}">${photoMarkup(product, index)}</button>`).join("")}</div>` : ""}
     </div>
     <div class="detail-info"><p class="product-category">${categoryNames[product.category]} · ${escapeHtml(product.anime)}</p><h2 id="dialog-title">${escapeHtml(product.name)}</h2><p class="product-price">${money.format(product.price)}</p>
-      <span class="detail-condition">${product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span><p class="detail-description">${escapeHtml(product.description)}</p>
+      <span class="detail-condition">${product.hidden ? 'Đã bị ẩn' : product.status === 'reserved' ? 'Đang giữ chỗ' : product.status === "sold" ? "Đã bán" : escapeHtml(product.condition)}</span><p class="detail-description">${escapeHtml(product.description)}</p>
       <dl class="attributes"><div><dt>Nhân vật</dt><dd>${escapeHtml(product.character)}</dd></div>${attributeMarkup(product)}</dl>
       <div class="seller-box"><span class="seller-avatar" aria-hidden="true">${escapeHtml(product.seller.slice(0, 1).toUpperCase())}</span><div><strong>${escapeHtml(product.seller)}</strong><span>${escapeHtml(product.location)}</span></div></div>
-      ${product.status === "sold" ? '<p class="contact-note">Món đồ này đã bán.</p>' : product.contact ? `<a class="button button-primary contact-button" href="tel:${escapeHtml(product.contact.replace(/[^+0-9]/g, ""))}">Liên hệ: ${escapeHtml(product.contact)}</a>` : '<p class="contact-note">Người bán chưa cung cấp số điện thoại liên hệ.</p>'}
+      ${backendMode && !product.owned && !product.isDemo && !product.hidden ? '<button type="button" class="button button-primary contact-button" data-chat>Nhắn người bán</button>' : ''}
+      ${product.status === 'sold' ? '<p class="contact-note">Món đồ này đã bán.</p>' : product.contact ? (backendMode ? `<button type="button" class="button button-outline" data-phone>Xem số điện thoại</button><a class="button button-outline contact-button" id="phone-contact" hidden href="tel:${escapeHtml(product.contact.replace(/[^+0-9]/g,''))}">Gọi ${escapeHtml(product.contact)}</a>` : `<a class="button button-primary contact-button" href="tel:${escapeHtml(product.contact.replace(/[^+0-9]/g,''))}">Liên hệ: ${escapeHtml(product.contact)}</a>`) : '<p class="contact-note">Người bán chọn liên hệ qua chat.</p>'}
+      ${backendMode ? `<p class="field-help">Có sẵn: ${product.stock} · ${product.authenticity==='authentic' ? 'Người bán khai báo chính hãng' : product.authenticity==='unofficial' ? 'Không chính hãng' : 'Chưa xác định nguồn gốc'} · ${product.hasBox ? 'Còn hộp' : 'Không có hộp'}</p>${product.defects ? `<p class="detail-description">Lỗi / thiếu sót: ${escapeHtml(product.defects)}</p>` : ''}<div class="feature-actions"><button type="button" class="button button-outline" data-seller="${product.sellerId}">Hồ sơ người bán</button><button type="button" class="button button-outline" data-share="${product.id}">Sao chép link tin</button>${!product.owned ? '<button type="button" class="text-link" data-report>Báo cáo tin</button>' : ''}</div>${product.isDemo ? '<p class="field-help">Tin mẫu minh họa, không có người bán thật để giao dịch.</p>' : ''}${product.hidden ? '<p class="form-error">Tin đã bị quản trị viên ẩn, không hiển thị cho người khác.</p>' : ''}` : ''}
       <button type="button" class="button button-outline detail-save" data-save-detail="${product.id}" aria-pressed="${savedIds.has(product.id)}">${savedIds.has(product.id) ? "♥ Đã lưu yêu thích" : "♡ Lưu vào yêu thích"}</button>
-      ${product.owned ? `<button type="button" class="button button-outline" data-edit="${product.id}">Sửa tin</button><button type="button" class="button button-outline" data-status="${product.id}">${product.status === "sold" ? "Mở bán lại" : "Đánh dấu đã bán"}</button><button type="button" class="delete-listing" data-delete="${product.id}">Xóa tin của tôi</button>` : ""}
+      ${product.owned && !product.hidden ? `<button type="button" class="button button-outline" data-edit="${product.id}">Sửa tin</button>${product.held && !product.stock ? '<button type="button" class="button button-outline" data-open-trades>Giao dịch đang giữ hàng</button>' : `<button type="button" class="button button-outline" data-status="${product.id}">${product.status === "sold" ? "Mở bán lại" : "Đánh dấu đã bán"}</button>`}<button type="button" class="delete-listing" data-delete="${product.id}">Xóa tin của tôi</button>` : ""}
     </div></div>`;
   if (!detailDialog.open) {
     detailOpener = document.activeElement;
@@ -205,6 +221,7 @@ function showDetails(id, photoIndex = 0) {
   }
 }
 detailDialog.addEventListener("close", () => {
+  if (linkedListing) {history.replaceState({},'',sellerPageId ? `/nguoi-ban/${sellerPageId}` : '/');linkedListing=false;}
   queueMicrotask(() => {
     if (listingDialog.open || detailDialog.open) return;
     const fallback = currentProduct && grid.querySelector(`[data-detail="${currentProduct.id}"]`);
@@ -284,6 +301,7 @@ function openListingForm() {
   if (readingPhotos || (backendMode && !ensureAccount())) return;
   editingId = null;
   listingForm.reset();
+  $('#server-listing-fields').hidden=!backendMode;$('#server-listing-fields').disabled=!backendMode;
   uploadedPhotos.clear();
   if (backendMode) {
     listingForm.elements.namedItem('seller').value = account.display_name;
@@ -300,8 +318,8 @@ function openListingForm() {
 $("#search-form").addEventListener("submit", event => event.preventDefault());
 searchInput.addEventListener("input", renderProducts);
 sortInput.addEventListener("change", renderProducts);
-savedOnly.addEventListener("change", renderProducts);
-mineOnly.addEventListener("change", renderProducts);
+savedOnly.addEventListener("change", () => { if(savedOnly.checked)leaveSellerPage();renderProducts(); });
+mineOnly.addEventListener("change", () => { if(mineOnly.checked)leaveSellerPage();renderProducts(); });
 for (const input of [minPrice, maxPrice, locationFilter]) input.addEventListener("input", renderProducts);
 for (const input of [conditionFilter, statusFilter, animeFilter]) input.addEventListener("change", renderProducts);
 $("#clear-filters").addEventListener("click", () => { resetFilters(); renderProducts(); searchInput.focus(); });
@@ -316,8 +334,8 @@ document.querySelectorAll("[data-open-product]").forEach(button => button.addEve
   searchInput.value = catalog.find(item=>item.id===id)?.character || '';
   renderProducts(); scrollToMarket();
 }));
-$("#view-saved").addEventListener("click", () => { resetFilters(); savedOnly.checked = true; renderProducts(); scrollToMarket(); });
-$("#view-mine").addEventListener("click", () => { resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket(); });
+$("#view-saved").addEventListener("click", () => { leaveSellerPage();resetFilters(); savedOnly.checked = true; renderProducts(); scrollToMarket(); });
+$("#view-mine").addEventListener("click", () => { leaveSellerPage();resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket(); });
 $("#reset-filters").addEventListener("click", () => { resetFilters(); renderProducts(); searchInput.focus(); });
 grid.addEventListener("click", async event => {
   const favorite = event.target.closest("[data-favorite]");
@@ -332,6 +350,19 @@ grid.addEventListener("click", async event => {
 });
 $("#close-dialog").addEventListener("click", () => detailDialog.close());
 detailDialog.addEventListener("click", async event => {
+  if (backendMode && currentProduct) {
+    const seller=event.target.closest('[data-seller]');
+    if(seller) marketplace.showSeller(seller.dataset.seller);
+    if(event.target.closest('[data-report]')) marketplace.showReport(currentProduct);
+    if(event.target.closest('[data-chat]')) social.contact(currentProduct);
+    if(event.target.closest('[data-phone]')) {$('#phone-contact').hidden=false;event.target.closest('[data-phone]').hidden=true;}
+    if(event.target.closest('[data-open-trades]')) social.openInbox({selling:true,listingId:currentProduct.id});
+    if(event.target.closest('[data-share]')) {
+      const url=new URL(`/tin/${currentProduct.id}`,location.origin).href;
+      try {await navigator.clipboard.writeText(url);notify('Đã sao chép link tin.');}
+      catch {window.prompt('Sao chép link tin:',url);}
+    }
+  }
   const zoom = event.target.closest("[data-zoom]");
   if (zoom && currentProduct) openZoom(currentProduct, Number(zoom.dataset.zoom));
   const edit = event.target.closest("[data-edit]");
@@ -345,12 +376,22 @@ detailDialog.addEventListener("click", async event => {
     const fields = product.category === "figure" ? { brand:"brand", scale:"scale", "figure-included":"included" } : product.category === "merch" ? { "merch-type":"type", dimensions:"dimensions" } : { "cosplay-type":"type", size:"size", measurements:"measurements", "cosplay-included":"included" };
     for (const [name, key] of Object.entries(fields)) listingForm.elements.namedItem(name).value = product.details[key] || "";
     if (backendMode) for (const image of product.images) uploadedPhotos.set(image.url,image.id);
+    if(backendMode) {
+      for(const name of ['stock','status','authenticity','defects']) listingForm.elements.namedItem(name).value=name==='stock' ? (product.inventoryStock ?? product.stock) : name==='status' ? (product.actualStatus ?? product.status) : product[name];
+      listingForm.elements.namedItem('publicPhone').value=String(product.publicPhone!==false);
+      listingForm.elements.namedItem('hasBox').value=String(product.hasBox);
+      if(product.reservedUntil) {
+        const d=new Date(product.reservedUntil);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+        listingForm.elements.namedItem('reservedUntil').value=d.toISOString().slice(0,16);
+      }
+    }
     pendingPhotos = [...product.photos]; renderPhotoPreviews(); updateCategoryFields();
     $("#listing-title").textContent = "Sửa tin đăng"; submitButton.textContent = "Lưu thay đổi";
     $("#listing-name").focus();
   }
   const status = event.target.closest("[data-status]");
   if (status && currentProduct) {
+    if(backendMode && currentProduct.status!=='sold'){social.markSold(currentProduct);return;}
     if (backendMode && mutationBusy) return;
     mutationBusy = true;
     status.disabled = true;
@@ -459,12 +500,14 @@ listingForm.addEventListener("submit", async event => {
       }
       const {seller,...body} = draft;
       body.price = parsePrice(body.price); body.photos = photos;
+      body.stock=Number(value('stock'));body.status=value('status');body.authenticity=value('authenticity');body.hasBox=value('hasBox')==='true';body.publicPhone=value('publicPhone')==='true';body.defects=value('defects');
+      body.reservedUntil=body.status==='reserved' && value('reservedUntil') ? new Date(value('reservedUntil')).toISOString() : null;
       await api(editingId ? `/api/listings/${editingId}` : '/api/listings',{method:editingId ? 'PATCH' : 'POST',body});
       await refreshMetadata().catch(()=>{});
     } else myListings = repository[editingId === null ? "add" : "update"](...(editingId === null ? [] : [editingId]), draft);
     uploadedPhotos.clear();
     listingForm.reset(); updatePricePreview(); pendingPhotos = []; renderPhotoPreviews(); updateCategoryFields();
-    listingDialog.close(); resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket();
+    listingDialog.close(); leaveSellerPage();resetFilters(); mineOnly.checked = true; renderProducts(); scrollToMarket();
     notify(editingId === null ? "Đã đăng tin. Bạn có thể xem trong Tin của tôi." : "Đã lưu thay đổi tin đăng.");
   } catch (error) {
     if (error.status === 401) handleApiError(error);
@@ -626,7 +669,7 @@ imageDialog.addEventListener("keydown", event => {
 });
 // Đóng một lớp mỗi lần, kể cả khi zoom đang nằm trên hộp chi tiết.
 document.addEventListener("keydown", event => {
-  const top = [accountDialog, imageDialog, listingDialog, detailDialog].find(dialog => dialog.open);
+  const top = [...featureDialogs.map(item=>item.dialog).reverse(), accountDialog, imageDialog, listingDialog, detailDialog].find(dialog => dialog.open);
   if (!top) return;
   if (event.key === "Tab") {
     const controls = [...top.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
@@ -644,7 +687,7 @@ document.addEventListener("keydown", event => {
   event.preventDefault(); event.stopImmediatePropagation();
   if (canCloseDialog(top)) top.close();
 }, true);
-function canCloseDialog(dialog) { return dialog !== listingDialog || !readingPhotos; }
+function canCloseDialog(dialog) { return (dialog !== listingDialog || !readingPhotos) && (featureDialogs.find(item=>item.dialog===dialog)?.canClose?.() ?? true); }
 for (const dialog of [accountDialog, imageDialog, detailDialog, listingDialog]) {
   dialog.addEventListener("cancel", event => { event.preventDefault(); if (canCloseDialog(dialog)) dialog.close(); });
   let startedOnBackground = false;
@@ -696,7 +739,7 @@ applyTheme();
 
 async function handleApiError(error) {
   if (backendMode && error.status === 401) {
-    account = null; savedIds.clear(); uploadedPhotos.clear(); accountSyncError=''; updateAccount();
+    account = null; savedIds.clear(); uploadedPhotos.clear(); accountSyncError=''; social?.reset();updateAccount();
     try { await api('/api/auth/logout',{method:'POST'}); } catch {}
     detailDialog.close(); listingDialog.close();
     openAccount();
@@ -730,7 +773,7 @@ async function loadRemoteProducts() {
   grid.setAttribute('aria-busy','true');
   $('#result-count').textContent='Đang tải tin đăng…';
   try {
-    const result = await api('/api/listings?'+params,{signal:remoteController.signal});
+    const result = await api((sellerPageId ? `/api/sellers/${sellerPageId}/listings?` : '/api/listings?')+params,{signal:remoteController.signal});
     if (version !== remoteRequest) return;
     if (!result.items.length && result.total && remotePage>1) {renderProducts({page:remotePage-1});return;}
     remoteProducts=result.items.map(item=>({...item,owned:item.sellerId===account?.id}));remoteTotal=result.total;
@@ -753,10 +796,13 @@ $('#next-page').addEventListener('click',()=>renderProducts({page:remotePage+1})
 let registering=false;
 function updateAccount() {
   $('#account-button').hidden=!backendMode;
+  $('#open-admin').hidden=account?.role!=='admin';
   $('#account-button').textContent=account ? account.display_name : 'Đăng nhập';
   $('#account-guest').hidden=!!account;
   $('#account-member').hidden=!account;
   $('#account-display-name').textContent=account?.display_name || '';
+  $('#open-chat-admin').hidden=account?.role!=='admin';
+  social?.refreshUnread();
   // Giữ tên truy cập cho dialog khi chuyển giữa khách và thành viên.
   if (account) {accountDialog.removeAttribute('aria-labelledby');accountDialog.setAttribute('aria-label','Tài khoản của bạn');}
   else {accountDialog.setAttribute('aria-labelledby','account-title');accountDialog.removeAttribute('aria-label');}
@@ -792,12 +838,12 @@ $('#logout').addEventListener('click',async()=>{
   $('#logout').disabled=true;
   try {
     await api('/api/auth/logout',{method:'POST'});
-    account=null;savedIds.clear();uploadedPhotos.clear();accountSyncError='';showApiError();updateAccount();detailDialog.close();listingDialog.close();accountDialog.close();renderProducts();notify('Đã đăng xuất.');
+    account=null;savedIds.clear();uploadedPhotos.clear();accountSyncError='';social?.reset();showApiError();updateAccount();detailDialog.close();listingDialog.close();accountDialog.close();renderProducts();notify('Đã đăng xuất.');
   } catch(error) {handleApiError(error);}
   finally {$('#logout').disabled=false;}
 });
 function showApiError(message='') {
-  const messages=[accountSyncError,message].filter(Boolean);
+  const messages=[routeError,accountSyncError,message].filter(Boolean);
   $('#api-error span').textContent=messages.join(' ');
   $('#api-error').hidden=!messages.length;
 }
@@ -833,9 +879,64 @@ async function connectBackend({page=1}={}) {
     updateAccount();showApiError(error.message);$('#empty-state').hidden=true;
   } finally {connecting=false;$('#retry-api').disabled=false;}
 }
+function addFeatureDialog(dialog,canClose=()=>true) {
+  featureDialogs.push({dialog,canClose});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(canClose())dialog.close();});
+  let startedOnBackground=false;
+  const isBackground=event=>{
+    const rect=dialog.getBoundingClientRect();
+    return event.target===dialog && (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom);
+  };
+  dialog.addEventListener('pointerdown',event=>{startedOnBackground=isBackground(event);});
+  dialog.addEventListener('click',event=>{
+    if(startedOnBackground && isBackground(event) && canClose())dialog.close();
+    startedOnBackground=false;
+  });
+}
+async function refreshSocialListings() {
+  await refreshMetadata();renderProducts({page:remotePage});
+  if(detailDialog.open && currentProduct) {
+    try {const {listing}=await api('/api/listings/'+currentProduct.id);currentProduct={...listing,owned:listing.sellerId===account?.id};replaceRemoteListing(currentProduct);showDetails(listing.id);}
+    catch(error){if(error.status===404)detailDialog.close();else throw error;}
+  }
+}
+async function openProductById(id) {
+  if(!backendMode){showDetails(id);return;}
+  try {const {listing}=await api('/api/listings/'+id);currentProduct={...listing,owned:listing.sellerId===account?.id};replaceRemoteListing(currentProduct);showDetails(id);}
+  catch(error){notify(error.message);}
+}
+social=setupSocial({backendMode,getAccount:()=>account,ensureAccount,notify,escapeHtml,addDialog:addFeatureDialog,refreshListings:refreshSocialListings,openProduct:openProductById,getProducts:allProducts,onAuthError:handleApiError});
+if (backendMode) {
+  legacyOrders=setupLegacyOrders({getAccount:()=>account,ensureAccount,escapeHtml,addDialog:addFeatureDialog,refreshListings:refreshSocialListings});
+  marketplace=setupMarketplace({getAccount:()=>account,ensureAccount,notify,escapeHtml,addDialog:addFeatureDialog,refreshListings:()=>{refreshMetadata().then(()=>renderProducts({page:remotePage})).catch(handleApiError);},onProfileSaved:profile=>{account={...account,...profile};updateAccount();},openOrders:()=>legacyOrders.open()});
+  $('#open-profile').onclick=()=>{accountDialog.close();marketplace.showProfile();};
+  $('#open-orders').onclick=()=>{accountDialog.close();legacyOrders.open();};
+  $('#open-trades').onclick=()=>{accountDialog.close();social.openHistory();};
+  $('#open-chat-admin').onclick=()=>{accountDialog.close();social.openChatReports();};
+  $('#open-admin').onclick=()=>{accountDialog.close();marketplace.showAdmin();};
+  $('#forgot-password').onclick=()=>{accountDialog.close();marketplace.forgotPassword();};
+}
 if (backendMode) {
   $('.storage-note').textContent='Tin và ảnh được lưu trên AniMarket. Số điện thoại sẽ hiển thị khi tin còn bán.';
   await connectBackend();
 } else {
   $('#connection-status').textContent='Chế độ demo: tin chỉ lưu trong trình duyệt này.';
 }
+
+async function openRoute() {
+  if(!backendMode)return;
+  const listing=/^\/tin\/([0-9a-f-]{36})$/.exec(location.pathname);
+  if(listing) {
+    try {
+      const {listing:product}=await api('/api/listings/'+listing[1]);
+      currentProduct={...product,owned:product.sellerId===account?.id};replaceRemoteListing(currentProduct);showDetails(product.id);linkedListing=true;
+    }catch(error){routeError=error.message;showApiError();}
+  }
+  if(sellerPageId) {
+    try {const {profile}=await api('/api/sellers/'+sellerPageId);$('#seller-page').hidden=false;$('#seller-page').innerHTML=`<h2>${escapeHtml(profile.display_name)}</h2><p>${escapeHtml(profile.bio || 'Các tin công khai của người bán')}</p><p>${escapeHtml(profile.location)}</p><a class="text-link" href="/">← Tất cả tin</a>`;scrollToMarket();}
+    catch(error){routeError=error.message;showApiError();}
+  }
+  await marketplace.consumeLink();
+}
+await openRoute();
+window.addEventListener('hashchange',()=>marketplace?.consumeLink());

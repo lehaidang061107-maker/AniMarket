@@ -20,7 +20,7 @@ function integer(value, min, max, label) {
 }
 export function validateListing(value) {
   const input = object(value);
-  const allowed = ['name','anime','character','category','price','condition','location','contact','description','details','photos','authenticity','hasBox','defects','stock','status','reservedUntil'];
+  const allowed = ['name','anime','character','category','price','condition','location','contact','description','details','photos','authenticity','hasBox','publicPhone','defects','stock','status','reservedUntil'];
   if (Object.keys(input).some(key => !allowed.includes(key))) invalid('Tin đăng có trường không được phép, gồm cả ID và thông tin chủ tin.');
   const category = choice(input.category, ['figure','merch','cosplay'], 'Danh mục');
   const d = object(input.details ?? {});
@@ -42,13 +42,14 @@ export function validateListing(value) {
     if (!Number.isFinite(time) || time <= Date.now() || time > Date.now() + 7*86400000) invalid('Thời hạn giữ chỗ phải trong 7 ngày tới.');
     reservedUntil = new Date(time).toISOString();
   } else if (input.reservedUntil != null) invalid('Chỉ tin giữ chỗ được có thời hạn giữ chỗ.');
+  if(input.publicPhone!==undefined && typeof input.publicPhone!=='boolean')invalid('Thông tin công khai điện thoại phải là true hoặc false.');
   if (input.hasBox !== undefined && typeof input.hasBox !== 'boolean') invalid('Thông tin còn hộp phải là true hoặc false.');
   return {
     name:text(input.name,'Tiêu đề',5,90), anime:text(input.anime,'Anime',2,80), character:text(input.character,'Nhân vật',2,60),
     category, price:integer(input.price,1000,100000000,'Giá'), condition:choice(input.condition,CONDITIONS,'Tình trạng'),
     location:text(input.location,'Khu vực',2,80), contact, description:text(input.description,'Mô tả',20,1500), details,
     photos:input.photos, authenticity:choice(input.authenticity ?? 'unknown',['authentic','unofficial','unknown'],'Nguồn gốc'),
-    hasBox:input.hasBox ?? false, defects:text(input.defects ?? '', 'Lỗi sản phẩm',0,500), stock,status,reservedUntil,
+    hasBox:input.hasBox ?? false,publicPhone:input.publicPhone ?? true, defects:text(input.defects ?? '', 'Lỗi sản phẩm',0,500), stock,status,reservedUntil,
   };
 }
 export function listingSearch(listing) {

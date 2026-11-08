@@ -79,12 +79,12 @@ AniMarket/
 - Ở chế độ demo, tin và ảnh chỉ có trên trình duyệt và địa chỉ web đã dùng để đăng. Khi cấu hình PostgreSQL, tin lưu trên server; dữ liệu demo cũ không tự chuyển vào database.
 - Chế độ demo lưu tối đa 20 tin mỗi trình duyệt. Mỗi tin nhận 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh đầu vào; khả năng lưu thực tế còn phụ thuộc dung lượng `localStorage`.
 - Giá bán phải là số nguyên từ 1.000 đến 100.000.000 VNĐ. Hỗ trợ nhập giá dạng `350k`, `3tr`, `3,5tr` hoặc số tiền đầy đủ; có thể chọn hoặc nhập tên anime.
-- Đã có đăng ký / đăng nhập bằng email và mật khẩu; chưa có xác minh email, quên mật khẩu, nhắn tin, đặt hàng, thanh toán hoặc vận chuyển.
+- Đã có hồ sơ, xác minh email / quên mật khẩu (hộp thư thử hoặc SMTP), quản trị báo cáo, chat chữ / ảnh, tin đã xem, đề nghị giữ hàng và xác nhận giao dịch hai bên. Chưa có thu tiền trực tuyến hoặc tích hợp vận chuyển.
 - Sản phẩm, giá và thông tin người bán trong danh mục mẫu phục vụ minh họa, không phải tin giao dịch thật.
 
 ## Hướng phát triển
 
-Backend giai đoạn 2 đã có migration PostgreSQL, API tin đăng, upload ảnh, yêu thích và báo cáo với khóa truy cập thử nghiệm. Xem [hướng dẫn backend](docs/backend.md) để cấu hình và thử API. Giao diện đã kết nối API và có đăng ký / đăng nhập cơ bản; còn thiếu xác minh email, đặt lại mật khẩu và quản trị. Đã kiểm thử trên PostgreSQL độc lập tạm; kho ảnh S3 thật và môi trường triển khai còn cần nghiệm thu. Xem các giai đoạn và tiêu chí hoàn thành tại [plan.md](plan.md).
+Backend giai đoạn 2 đã có migration PostgreSQL, API tin đăng, upload ảnh, yêu thích và báo cáo với khóa truy cập thử nghiệm. Xem [hướng dẫn backend](docs/backend.md) để cấu hình và thử API. Giao diện đã kết nối API và có đăng ký / đăng nhập cơ bản; đã có hồ sơ, xác minh email / đặt lại mật khẩu, báo cáo / quản trị và chat / lịch sử giao dịch; xem [hướng dẫn chức năng mới](docs/huong-dan-mvp.md). Đã kiểm thử trên PostgreSQL độc lập tạm; kho ảnh S3 thật và môi trường triển khai còn cần nghiệm thu. Xem các giai đoạn và tiêu chí hoàn thành tại [plan.md](plan.md).
 
 ## Nguồn ảnh
 
@@ -144,3 +144,9 @@ Kiểm thử luồng giao diện với DB tạm riêng: `node tests/backend-brow
 ## Rà soát và sửa lỗi
 
 Đợt rà soát ngày 08/11/2026 sửa quyền đọc số điện thoại của chủ tin đã bán, cập nhật danh sách sau khi đổi trạng thái, phục hồi tài khoản / yêu thích khi lỗi mạng, gom xử lý request và tách giới hạn tải ảnh khỏi API. Có 34 kiểm thử tự động và kiểm tra luồng Chrome với DB tạm riêng. Chi tiết tại [báo cáo rà soát](docs/ra-soat-code.md).
+
+## Chức năng MVP và đặt hàng
+
+Cập nhật 09/11/2026: hồ sơ người bán, link riêng cho tin / người bán, báo cáo và quản trị, chat chữ / ảnh, tin đã xem, đề nghị giữ hàng, xác nhận hai bên và đánh giá theo vai trò. Giỏ hàng và tạo đơn mới được bỏ; đơn cũ được giữ riêng. Xem [chat và giao dịch](docs/chat-va-giao-dich.md). Xác minh email / đặt lại mật khẩu có hộp thư thử cục bộ và adapter SMTP. Chạy `npm run db:migrate` rồi khởi động lại server. Xem [hướng dẫn MVP](docs/huong-dan-mvp.md) để thử bằng hai tài khoản, cấp quyền quản trị và mở thư thử.
+
+Đơn hàng chưa thu tiền trực tuyến; tổng tiền chưa gồm vận chuyển. Tin mẫu không được mua. Kiểm thử API / dữ liệu: `npm test`. Kiểm tra luồng ba vai trò trên Chrome: `node tests/marketplace-browser-check.mjs` với Playwright được cài hoặc trỏ qua `PLAYWRIGHT_MODULE`.

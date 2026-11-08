@@ -7,6 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import sharp from 'sharp';
 import {migrate,openDatabase} from '../backend/database.mjs';
+import {putCart,checkout} from '../backend/commerce.mjs';
 import {provisionUser} from '../backend/auth.mjs';
 import {createStorage} from '../backend/storage.mjs';
 import {createServer} from '../server.mjs';
@@ -39,8 +40,8 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
   const storage=await createStorage({STORAGE_DRIVER:'local',UPLOAD_DIR:join(directory,'uploads')});
   const owner=await provisionUser(db,'owner@example.test','Chủ tin');
   const buyer=await provisionUser(db,'buyer@example.test','Người mua');
-  const logs=[];
-  server=createServer({db,storage,origin:'http://localhost',logger:log=>logs.push(log)});
+  const logs=[], mailbox=[];
+  server=createServer({db,storage,origin:'http://localhost',rateLimit:500,logger:log=>logs.push(log),mailer:{send:async message=>{mailbox.push(message);}}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base=`http://127.0.0.1:${server.address().port}`;
   async function request(path,{token,body,method='GET',headers={}}={}) {
@@ -58,7 +59,7 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
   await t.test('Migration lặp lại không mất dữ liệu, DB trống không tự nạp demo',async()=>{
     assert.equal((await request('/api/health')).status,200);
     assert.equal((await request('/api/listings')).body.total,0);
-    assert.equal((await db.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n,2);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n,4);
   });
   await t.test('Đăng ký / đăng nhập cookie, mật khẩu băm, chống CSRF và thu hồi phiên',async()=>{
     const credentials={email:'web@example.test',password:'mat-khau-thu-nghiem-123'};
@@ -233,6 +234,68 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
     assert.equal((await db.query('SELECT * FROM favorites')).rows.length,0);
     assert.equal((await db.query('SELECT * FROM reports')).rows.length,0);
     assert.equal((await fetch(base+image.url)).status,404);
+  });
+  await t.test('Hồ sơ, báo cáo, quản trị và quyền xem tin bị ẩn',async()=>{
+    const result=await request('/api/me/profile',{method:'PATCH',token:owner.token,body:{name:'Chủ shop mới',bio:'Sưu tầm figure nhiều năm',location:'Đà Nẵng'}});
+    assert.equal(result.status,200);assert.equal(result.body.profile.display_name,'Chủ shop mới');
+    assert.equal((await request('/api/me/profile',{method:'PATCH',token:owner.token,body:{name:'Tên giả',role:'admin'}})).status,400);
+    const publicProfile=(await request(`/api/sellers/${owner.user.id}`)).body.profile;
+    assert.equal(publicProfile.bio,'Sưu tầm figure nhiều năm');assert.equal(publicProfile.email,undefined);
+    const created=await request('/api/listings',{method:'POST',token:owner.token,body:{...draft(),stock:2}});assert.equal(created.status,201);listing=created.body.listing;
+    assert.equal((await request(`/api/sellers/${owner.user.id}/listings`)).body.total,1);
+    assert.equal((await fetch(base+`/tin/${listing.id}`)).status,200);
+    const r=await request(`/api/listings/${listing.id}/reports`,{method:'POST',token:buyer.token,body:{reason:'Tin có thông tin chưa đúng, cần kiểm tra lại.'}});assert.equal(r.status,201);
+    assert.equal((await request('/api/admin/reports',{token:buyer.token})).status,403);
+    assert.equal((await request(`/api/admin/reports/${r.body.report.id}`,{method:'PATCH',token:buyer.token,body:{status:'reviewed',action:'hide',note:'Đã xác nhận tin vi phạm.'}})).status,403);
+    const admin=await provisionUser(db,'admin@example.test','Quản trị');await db.query("UPDATE users SET role='admin' WHERE id=$1",[admin.user.id]);
+    assert.equal((await request('/api/admin/reports',{token:admin.token})).body.items.length,1);
+    assert.equal((await request(`/api/admin/reports/${r.body.report.id}`,{method:'PATCH',token:admin.token,body:{status:'reviewed',action:'hide',note:'Đã xác nhận tin vi phạm.'}})).status,204);
+    assert.equal((await request(`/api/listings/${listing.id}`)).status,404);
+    assert.equal((await request(`/api/listings/${listing.id}`,{token:owner.token})).body.listing.hidden,true);
+    assert.equal((await request('/api/listings?mine=true',{token:owner.token})).body.items[0].hidden,true);
+    assert.equal((await request(`/api/listings/${listing.id}`,{method:'PATCH',token:owner.token,body:{price:1000}})).status,403);
+    assert.equal((await request(`/api/admin/listings/${listing.id}`,{method:'PATCH',token:admin.token,body:{action:'restore',reason:'Đã kiểm tra và bổ sung thông tin hợp lệ.'}})).status,204);
+    assert.equal((await request(`/api/listings/${listing.id}`)).status,200);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM moderation_actions')).rows[0].n,2);
+  });
+  await t.test('Giỏ hàng đã gỡ, lịch sử đơn cũ không mất hoặc tự thành giao dịch xác nhận',async()=>{
+    assert.equal((await request('/api/cart',{token:buyer.token})).status,410);
+    assert.equal((await request(`/api/cart/${listing.id}`,{method:'PUT',token:buyer.token,body:{quantity:1}})).status,410);
+    assert.equal((await request('/api/orders',{method:'POST',token:buyer.token,body:{}})).status,410);
+    // Tạo fixture như dữ liệu trước nâng cấp; API mới không cho tạo đơn kiểu cũ.
+    await putCart(db,buyer.user,listing.id,{quantity:1});
+    const old=await checkout(db,buyer.user,{checkoutId:randomUUID(),recipient:'Người nhận cũ',phone:'0901234567',address:'123 Đường kiểm thử, Hà Nội',prices:{[listing.id]:listing.price}});
+    const order=old.orders[0];
+    assert.equal((await request('/api/orders',{token:buyer.token})).body.items[0].id,order.id);
+    assert.equal((await request(`/api/orders/${order.id}`,{method:'PATCH',token:owner.token,body:{status:'confirmed'}})).status,200);
+    assert.equal((await request(`/api/orders/${order.id}`,{method:'PATCH',token:owner.token,body:{status:'shipped'}})).status,200);
+    assert.equal((await request(`/api/orders/${order.id}`,{method:'PATCH',token:buyer.token,body:{status:'completed'}})).status,200);
+    assert.equal((await request('/api/trades',{token:buyer.token})).body.items.length,0);
+    assert.equal((await request(`/api/listings/${listing.id}`,{method:'DELETE',token:owner.token})).status,204);
+    const kept=(await request('/api/orders',{token:buyer.token})).body.items[0];
+    assert.equal(kept.items[0].name,listing.name);assert.equal(kept.items[0].id,null);
+  });
+  await t.test('Xác minh và đặt lại mật khẩu: không lộ token, hết hạn, một lần và thu hồi phiên',async()=>{
+    const web=await provisionUser(db,'web@example.test','Tài khoản email');
+    const verify=await request('/api/auth/verification-request',{method:'POST',token:web.token,body:{}});assert.equal(verify.status,202);assert.equal(verify.body.token,undefined);
+    const oldToken=new URL(mailbox.at(-1).url).hash.split('=')[1];
+    await request('/api/auth/verification-request',{method:'POST',token:web.token,body:{}});
+    assert.equal((await request('/api/auth/verify',{method:'POST',body:{token:oldToken}})).status,400);
+    const verifyToken=new URL(mailbox.at(-1).url).hash.split('=')[1];
+    assert.equal((await request('/api/auth/verify',{method:'POST',body:{token:verifyToken}})).status,200);
+    assert.ok((await request('/api/me/profile',{token:web.token})).body.profile.email_verified_at);
+    assert.equal((await request('/api/auth/verify',{method:'POST',body:{token:verifyToken}})).status,400);
+    const count=mailbox.length;
+    assert.equal((await request('/api/auth/reset-request',{method:'POST',body:{email:'missing@example.test'}})).status,202);assert.equal(mailbox.length,count);
+    assert.equal((await request('/api/auth/reset-request',{method:'POST',body:{email:'web@example.test'}})).status,202);
+    let resetToken=new URL(mailbox.at(-1).url).hash.split('=')[1];
+    await db.query("UPDATE account_actions SET expires_at=now()-interval '1 minute' WHERE purpose='reset'");
+    assert.equal((await request('/api/auth/reset',{method:'POST',body:{token:resetToken,password:'mat-khau-moi-12345'}})).status,400);
+    await request('/api/auth/reset-request',{method:'POST',body:{email:'web@example.test'}});resetToken=new URL(mailbox.at(-1).url).hash.split('=')[1];
+    assert.equal((await request('/api/auth/reset',{method:'POST',body:{token:resetToken,password:'mat-khau-moi-12345'}})).status,200);
+    assert.equal((await request('/api/me',{token:web.token})).status,401);
+    assert.equal((await request('/api/auth/reset',{method:'POST',body:{token:resetToken,password:'mat-khau-khac-12345'}})).status,400);
+    assert.equal((await request('/api/auth/login',{method:'POST',body:{email:'web@example.test',password:'mat-khau-moi-12345'}})).status,200);
   });
   assert.deepEqual(logs,[]);
 });

@@ -9,6 +9,12 @@ let storage;
 try {
   const command=process.argv[2];
   if(command==='migrate') {await migrate(db); console.log('Đã áp dụng migration PostgreSQL.');}
+  else if(command==='admin') {
+    const email=String(process.argv[3] || '').trim().toLowerCase();
+    const {rows}=await db.query("UPDATE users SET role='admin' WHERE email=$1 RETURNING id,display_name",[email]);
+    if(!rows.length) throw new Error('Không tìm thấy tài khoản. Đăng ký tài khoản trên web trước.');
+    console.log('Đã cấp quyền quản trị:',rows[0].display_name);
+  }
   else if(command==='user') {
     const result=await provisionUser(db,process.argv[3],process.argv[4]);
     console.log(JSON.stringify(result,null,2));
@@ -32,5 +38,5 @@ try {
       },{demo:true});
     }
     console.log(`Đã tạo ${catalog.length} tin mẫu có nhãn isDemo=true. Không dùng để giao dịch thật.`);
-  } else throw new Error('Dùng migrate, user <email> <tên>, hoặc seed.');
+  } else throw new Error('Dùng migrate, user <email> <tên>, admin <email>, hoặc seed.');
 } finally {await db.close();storage?.close?.();}

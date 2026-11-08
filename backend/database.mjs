@@ -21,15 +21,12 @@ export async function migrate(db) {
   await db.transaction(async client => {
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     await client.query('LOCK TABLE schema_migrations IN EXCLUSIVE MODE');
-    const { rows } = await client.query('SELECT version FROM schema_migrations WHERE version = 1');
-    if (!rows.length) {
-      await client.query(await readFile(new URL('./migrations/001_initial.sql', import.meta.url), 'utf8'));
-      await client.query('INSERT INTO schema_migrations(version) VALUES (1)');
-    }
-    const second = await client.query('SELECT version FROM schema_migrations WHERE version = 2');
-    if (!second.rows.length) {
-      await client.query(await readFile(new URL('./migrations/002_password_auth.sql', import.meta.url), 'utf8'));
-      await client.query('INSERT INTO schema_migrations(version) VALUES (2)');
+    for (const [version,file] of [[1,'001_initial.sql'],[2,'002_password_auth.sql'],[3,'003_marketplace.sql'],[4,'004_conversations.sql']]) {
+      const {rows}=await client.query('SELECT version FROM schema_migrations WHERE version=$1',[version]);
+      if(!rows.length) {
+        await client.query(await readFile(new URL(`./migrations/${file}`,import.meta.url),'utf8'));
+        await client.query('INSERT INTO schema_migrations(version) VALUES ($1)',[version]);
+      }
     }
   });
 }

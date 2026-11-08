@@ -89,6 +89,7 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM uploads')).rows[0].n,2);
   await Promise.all([page.waitForResponse(r=>r.url().includes('/api/listings?') && r.url().includes('status=active')),page.locator('#filter-status').selectOption('active')]);
   await page.locator('.art-button').click();await page.locator('[data-status]').click();
+  await page.locator('#sold-outside').click();await page.locator('#outside-sale-form button[type=submit]').click();
   await page.waitForFunction(()=>document.querySelector('[data-status]')?.textContent==='Mở bán lại');
   await waitCount(0);
   assert.match(await page.locator('#result-count').textContent(),/^0 tin/);

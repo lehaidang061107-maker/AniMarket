@@ -1,4 +1,6 @@
 import {randomUUID} from 'node:crypto';
+import {socialRoute} from './social-routes.mjs';
+import {featureRoute,publicAccountRoute} from './feature-routes.mjs';
 import {ApiError,invalid,notFound} from './errors.mjs';
 import {authenticate,requireUser,registerAccount,loginAccount,sessionCookie,sessionToken,tokenHash} from './auth.mjs';
 import {UUID,object,text,parseFilters} from './validation.mjs';
@@ -25,7 +27,7 @@ async function readJson(request) {
   let body; try {body=JSON.parse(bytes.toString('utf8'));} catch {invalid('JSON không hợp lệ.');}
   return object(body);
 }
-export function createApi({db,storage,origin,logger=console.error,rateLimit=120}) {
+export function createApi({db,storage,origin,logger=console.error,rateLimit=120,mailer=null}) {
   const rates=new Map();
   function rate(key,limit) {
     const now=Date.now();
@@ -67,13 +69,19 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120}
         if(token) await db.query('DELETE FROM api_sessions WHERE token_hash=$1',[tokenHash(token)]);
         json(response,204,undefined,{'Set-Cookie':sessionCookie('',secure)});return true;
       }
+      if(['/api/auth/reset-request','/api/auth/reset','/api/auth/verify'].includes(path) && method==='POST') {
+        rate(`account:${request.socket.remoteAddress}`,10);
+        if(await publicAccountRoute({db,request,path,readJson,json,response,origin,mailer})) return true;
+      }
       const user=await authenticate(db,request);
-      if(mutation) {requireUser(user);rate(`write:${user.id}`,30);}
+      if(mutation) {requireUser(user);const social=/^\/api\/(conversations\/[^/]+\/(messages|read)|recent\/)/.test(path);rate(`${social ? 'social' : 'write'}:${user.id}`,social ? 120 : 30);}
       if(path==='/api/health' && method==='GET') {
-        const {rows}=await db.query('SELECT version FROM schema_migrations WHERE version=2');
+        const {rows}=await db.query('SELECT version FROM schema_migrations WHERE version=4');
         if(!rows.length) throw new ApiError(503,'MIGRATION_REQUIRED','Cần áp dụng migration trước.');
         json(response,200,{status:'ok'});return true;
       }
+      if(await socialRoute({db,user,request,url,readJson,json,response})) return true;
+      if(await featureRoute({db,user,request,url,readJson,json,response,origin,mailer})) return true;
       if(path==='/api/me' && method==='GET') {json(response,200,{user:requireUser(user)});return true;}
       if(path==='/api/me/favorites' && method==='GET') {
         requireUser(user);
@@ -93,7 +101,9 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120}
       const image=/^\/uploads\/([0-9a-f-]{36})\.jpg$/.exec(path);
       if(image && UUID.test(image[1]) && ['GET','HEAD'].includes(method)) {
         const {rows:[upload]}=await db.query(`SELECT p.storage_key FROM uploads p WHERE p.id=$1 AND
-          (p.owner_id=$2 OR EXISTS(SELECT 1 FROM listing_images i JOIN listings l ON l.id=i.listing_id WHERE i.upload_id=p.id AND l.hidden_at IS NULL))`,[image[1],user?.id ?? null]);
+          (p.owner_id=$2 OR EXISTS(SELECT 1 FROM listing_images i JOIN listings l ON l.id=i.listing_id WHERE i.upload_id=p.id AND l.hidden_at IS NULL)
+          OR EXISTS(SELECT 1 FROM conversations c WHERE c.cover_upload_id=p.id AND (c.buyer_id=$2 OR c.seller_id=$2 OR ($3 AND EXISTS(SELECT 1 FROM chat_reports r WHERE r.conversation_id=c.id))))
+          OR EXISTS(SELECT 1 FROM message_images i JOIN messages m ON m.id=i.message_id JOIN conversations c ON c.id=m.conversation_id WHERE i.upload_id=p.id AND (c.buyer_id=$2 OR c.seller_id=$2 OR ($3 AND EXISTS(SELECT 1 FROM chat_reports r WHERE r.conversation_id=c.id)))))`,[image[1],user?.id ?? null,user?.role==='admin']);
         if(!upload) notFound();
         const buffer=await storage.get(upload.storage_key);
         response.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':buffer.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -103,7 +113,7 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120}
         const filters=parseFilters(url.searchParams);
         if(filters.mine || filters.saved) requireUser(user);
         await expireReservations(db);
-        json(response,200,await listListings(db,filters,user));return true;
+        json(response,200,await listListings(db,{...filters,includeHidden:filters.mine},user));return true;
       }
       if(path==='/api/listings' && method==='POST') {
         json(response,201,{listing:await writeListing(db,user,null,await readJson(request))});return true;

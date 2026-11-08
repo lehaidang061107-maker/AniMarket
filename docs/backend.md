@@ -163,3 +163,7 @@ Giao diện lọc và phân trang qua server, 20 tin mỗi trang. Khi lỗi mạ
 Kiểm thử mới: `npm test` có 34 kiểm thử đạt. Chạy `node tests/backend-browser-check.mjs` để kiểm tra đăng ký / đăng nhập / đăng xuất, ảnh, vòng đời tin, yêu thích, đọc từ trình duyệt khác, phân trang, lỗi mạng, phiên hết hạn và bố cục 320–1280px trên database tạm. Cần Playwright, hỗ trợ `PLAYWRIGHT_MODULE` và `BROWSER_CHANNEL`.
 
 Tham khảo: [Node.js scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback), [cookie HttpOnly / SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
+
+## 7. Mở rộng MVP ngày 09/11/2026
+
+Migration 003 bổ sung hồ sơ, token xác minh / khôi phục, nhật ký kiểm duyệt và dữ liệu đơn cũ. Migration 004 bổ sung chat, giữ hàng, giao dịch xác nhận hai bên, đánh giá và tin đã xem; giỏ hàng / tạo đơn mới đã ngừng. API / hướng dẫn từng vai trò tại [hướng dẫn MVP](huong-dan-mvp.md). Khởi động lại server sau migration. Giao nhận và tiền hàng do hai bên thỏa thuận, không tích hợp thanh toán hoặc vận chuyển. Xem [luồng chat và giao dịch](chat-va-giao-dich.md). Hộp thư thử chỉ dành cho phát triển; SMTP thật cần cấu hình và nghiệm thu riêng.

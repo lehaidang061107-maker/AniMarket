@@ -42,14 +42,16 @@ Các hạng mục dưới đây được đối chiếu với mã nguồn và k�
 - Lưu ảnh trên dịch vụ lưu trữ, lưu thông tin tin đăng trong cơ sở dữ liệu.
 - Tìm kiếm, lọc danh mục, sắp xếp giá và quản lý yêu thích theo tài khoản.
 - Xem trang chi tiết có đường dẫn riêng để chia sẻ.
+- Chat chữ / ảnh theo tin, đề nghị giữ hàng và ghi nhận giao dịch khi hai bên xác nhận.
+- Tin đã xem riêng tư, lịch sử mua / bán, đánh giá theo vai trò và báo cáo trò chuyện.
 - Liên hệ người bán qua thông tin họ chủ động công khai.
 - Báo cáo tin vi phạm và công cụ ẩn tin cho quản trị viên.
 
 ### Để sau MVP
 
 - Chat thời gian thực và thông báo đẩy.
-- Giỏ hàng, đặt hàng, thanh toán, ký quỹ và tích hợp vận chuyển.
-- Đánh giá sau giao dịch và xử lý tranh chấp.
+- Thanh toán trực tuyến, ký quỹ, hoàn tiền / trả hàng và tích hợp vận chuyển. Giỏ hàng / tạo đơn mới đã bỏ theo quyết định thay bằng chat.
+- Phân xử tranh chấp và xác minh thanh toán / giao hàng qua bên thứ ba. Đã có ghi nhận vấn đề và đánh giá sau giao dịch.
 - Kiếm tiền từ đẩy tin, tin nổi bật và gói cửa hàng theo lộ trình tại mục 9; phí giao dịch chỉ triển khai khi có luồng giao dịch trong hệ thống.
 - Gợi ý cá nhân hóa, ứng dụng di động và mở rộng nhiều bộ anime.
 
@@ -89,18 +91,23 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 **Kết luận ngày 08/11/2026:** đã hoàn thành nền tảng giai đoạn 2 và nghiệm thu cục bộ: 32/32 kiểm thử đạt trên cả PostgreSQL nhúng PGlite và PostgreSQL độc lập tạm qua `pg`; luồng CLI và khởi động lại server cũng đạt. Đã cài Docker Desktop Apple Silicon và PostgreSQL riêng của dự án trên cổng máy Mac 5433. Chưa kiểm chứng S3 thật hoặc triển khai công khai. Giao diện đã kết nối API, có đăng ký / đăng nhập cơ bản bằng email và mật khẩu. Hướng dẫn: [docs/backend.md](docs/backend.md); bằng chứng: [tests/acceptance-stage2.md](tests/acceptance-stage2.md).
 
-**Chuẩn bị giai đoạn sau:** giỏ hàng sẽ nhóm theo người bán, tạo đơn riêng cho từng người bán, kiểm tra lại giá/tồn kho và chỉ giữ hàng có thời hạn khi đặt hàng được xác nhận. Hồ sơ uy tín tách vai trò mua/bán, chỉ đánh giá từ giao dịch hoàn thành; không tính tự đánh dấu “đã bán” là giao dịch thật. Chưa xây bảng đơn hàng/đánh giá ở giai đoạn 2.
+**Cập nhật phạm vi:** luồng giỏ hàng dự kiến trước đây đã thay bằng chat / đề nghị giữ hàng trong migration 004. Hồ sơ uy tín tách vai trò mua/bán, chỉ đánh giá giao dịch được hai bên xác nhận; tự đánh dấu “đã bán” không cộng giao dịch hoàn thành.
 
 ### Giai đoạn 3 — Tài khoản và kết nối frontend
 
 - [x] Đăng ký, đăng nhập và đăng xuất bằng email / mật khẩu; phiên cookie HttpOnly.
-- [ ] Hồ sơ người bán, xác minh email và khôi phục mật khẩu.
+- [x] Hồ sơ người bán, luồng xác minh email và khôi phục mật khẩu; hộp thư thử cục bộ / adapter SMTP.
+- [ ] Nghiệm thu gửi email qua nhà cung cấp SMTP thật trước phát hành.
 - [x] Phân quyền sửa / xóa tin theo tài khoản ở API và giao diện.
-- [ ] Tác vụ quản trị yêu cầu quyền quản trị viên.
+- [x] Tác vụ quản trị kiểm tra vai trò, lưu lịch sử ẩn / khôi phục; cấp quyền qua CLI người vận hành.
 - [x] Dùng API khi backend được cấu hình; có phân trang, trạng thái đang tải, lỗi / thử lại và rỗng.
 - [x] Đồng bộ yêu thích theo tài khoản.
-- [ ] Tạo đường dẫn riêng cho từng tin.
-- [ ] Xây luồng báo cáo tin và trang quản trị tối thiểu để xem báo cáo, ẩn tin.
+- [x] Tạo đường dẫn riêng cho tin và người bán; mở trực tiếp không phụ thuộc trang dữ liệu hiện tại.
+- [x] Luồng báo cáo tin, quản trị lọc / xử lý / ẩn / khôi phục có lý do.
+- [x] Thay giỏ hàng bằng chat chữ / ảnh, có tin chưa đọc, chặn / báo cáo và tin đã xem riêng.
+- [x] Đề nghị giữ hàng khi người mua đồng ý; xác nhận hai bên, lịch sử và đánh giá theo vai trò.
+- [x] Kiểm tra tranh món cuối, quyền riêng tư ảnh, chống gửi trùng, hủy không tăng kho và bán ngoài không cộng uy tín.
+- [x] Giữ nguyên đơn cũ với thao tác riêng; ngừng API giỏ / tạo đơn mới.
 - [x] Giữ nguyên tin demo cũ trong localStorage, không tự nhập vào DB hoặc xóa; hiển thị rõ chế độ demo / dữ liệu server.
 
 **Hoàn thành khi:** tài khoản A đăng tin, tài khoản B xem được trên trình duyệt khác; B không sửa/xóa được tin của A, kể cả khi gọi API trực tiếp; yêu thích và báo cáo được lưu đúng tài khoản.
@@ -118,7 +125,7 @@ Thực hiện theo thứ tự phụ thuộc; ước lượng thời gian sau khi
 
 ## 6. Mô hình dữ liệu dự kiến
 
-Các thực thể MVP dưới đây đã có trong migration `backend/migrations/001_initial.sql`; giao diện chưa sử dụng chúng. Đơn hàng, giỏ hàng và đánh giá sẽ thiết kế chi tiết ở giai đoạn sau.
+Các thực thể được tạo qua migration 001–004. Giao diện dùng API; chat, giao dịch xác nhận hai bên và đánh giá đã triển khai cục bộ.
 
 | Thực thể | Thông tin chính |
 | --- | --- |
@@ -129,7 +136,11 @@ Các thực thể MVP dưới đây đã có trong migration `backend/migrations
 | Upload | UUID, chủ ảnh, khóa lưu trữ riêng tư, dung lượng, kích thước, thời điểm tạo |
 | Listing image | Liên kết tin với ảnh đã upload, thứ tự 0–2; ảnh chỉ thuộc một tin |
 | Favorite | Tài khoản và tin được lưu; không cho phép lưu trùng |
-| Report | Người báo cáo, tin bị báo cáo, lý do và trạng thái xử lý |
+| Report | Người báo cáo, tin bị báo cáo, lý do, trạng thái, người xử lý và ghi chú |
+| Moderation action | Quản trị viên, tin, thao tác ẩn / khôi phục, lý do và thời gian |
+| Cart item (cũ) | Giữ dữ liệu cũ, API giỏ hàng đã ngừng |
+| Order / order item | Người mua / bán, mã checkout chống lặp, giao nhận riêng tư, tổng tiền, trạng thái và tên / giá / số lượng chụp tại lúc mua |
+| Account action | Token băm một lần cho xác minh email / đặt lại mật khẩu, thời hạn |
 
 ## 7. Checklist nghiệm thu bản cục bộ
 
@@ -201,3 +212,7 @@ Ví dụ minh họa: 100 lượt đẩy tin và 20 gói cửa hàng/tháng tạo
 - [ ] Hiển thị giá, thời hạn, điều kiện sử dụng và chính sách hoàn tiền trước khi mua.
 - [ ] Kiểm tra thanh toán thất bại, thông báo thanh toán lặp, hết hạn và hủy / ẩn tin đang quảng bá.
 - [ ] Đo lượt mua, lượt xem / liên hệ từ tin quảng bá, tỷ lệ mua lại và doanh thu sau chi phí để quyết định điều chỉnh giá hoặc mở rộng.
+
+## 10. Mốc chức năng ngày 09/11/2026
+
+Các luồng cục bộ trong [hướng dẫn MVP](docs/huong-dan-mvp.md) đã chuyển từ giỏ hàng sang [chat và giao dịch](docs/chat-va-giao-dich.md). Có tin đã xem riêng tư, chat chữ / ảnh, chặn / báo cáo, đề nghị hết hạn sau 24 giờ, giữ hàng nguyên tử khi người mua đồng ý, xác nhận nhận hàng / nhận tiền của hai bên, đánh giá theo vai trò và lịch sử bán ngoài riêng. Đơn cũ được giữ và không tự cộng uy tín. Chưa thu tiền online hoặc gọi dịch vụ vận chuyển. Việc triển khai hosting được hoãn theo yêu cầu. SMTP thật, S3 thật, sao lưu / phục hồi và kiểm tra thiết bị thực vẫn là việc nghiệm thu trước phát hành.
