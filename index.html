@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Khám phá figure, merchandise và cosplay One Piece trên AniMarket. Mua bán đồ sưu tầm, tìm món còn thiếu và trao lại niềm đam mê.">
+  <meta name="theme-color" content="#132d35">
+  <title>AniMarket — Chợ đồ sưu tầm One Piece</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="announcement">ONE PIECE COLLECTION <span>Figure · Merchandise · Cosplay</span></div>
+  <header class="header">
+    <a class="logo" href="./" aria-label="AniMarket trang chủ"><span class="logo-mark" aria-hidden="true">a<span>✦</span></span>ani<span>market</span></a>
+    <nav aria-label="Điều hướng chính">
+      <a href="#market">Khám phá</a>
+      <button type="button" data-jump-category="cosplay">Góc cosplay</button>
+      <button type="button" id="view-mine">Tin của tôi</button>
+    </nav>
+    <div class="header-actions">
+      <button class="saved-header" id="view-saved" type="button" aria-label="Xem tin yêu thích"><span aria-hidden="true">♡</span><span class="saved-header-label">Yêu thích</span></button>
+      <button type="button" class="button button-primary" id="open-listing">＋ Đăng bán</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> KHỞI HÀNH CÙNG BĂNG MŨ RƠM</p>
+        <h1 id="hero-title">Kho báu mới.<br><span>Đúng chất One Piece.</span></h1>
+        <p class="hero-description">Từ figure Gear 5 đến bộ cosplay cho lần hóa thân tiếp theo. Tìm món còn thiếu, trao lại món từng yêu.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#market">Khám phá ngay <span aria-hidden="true">↗</span></a><button class="text-link" type="button" data-jump-category="cosplay">Săn đồ cosplay <span aria-hidden="true">→</span></button></div>
+        <div class="hero-tags"><span>Figure & mô hình</span><span>Merchandise</span><span>Trang phục & phụ kiện</span></div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-orbit" aria-hidden="true"></div>
+        <span class="hero-watermark" aria-hidden="true">GEAR 5</span>
+        <span class="hero-star" aria-hidden="true">✦</span>
+        <img class="hero-product" src="assets/luffy-gear5.jpg" alt="Figure Monkey D. Luffy Gear 5 Grandista" width="520" height="520" fetchpriority="high">
+        <div class="hero-product-label"><div><span>MONKEY D. LUFFY</span><strong>Gear 5 · Grandista</strong></div><button type="button" data-open-product="12" aria-label="Xem figure Luffy Gear 5">↗</button></div>
+        <div class="hero-mini"><img src="assets/zoro-grandista.jpg" alt="Figure Zoro Grandista" width="88" height="105"><div><span>CÙNG BỘ SƯU TẬP</span><strong>Roronoa Zoro</strong><button type="button" data-open-product="8">Xem món đồ →</button></div></div>
+      </div>
+    </section>
+
+    <div class="category-strip" aria-label="Danh mục sản phẩm">
+      <button type="button" data-jump-category="figure"><span class="strip-icon" aria-hidden="true">✦</span><span><strong>Figure & mô hình</strong><small>Mảnh ghép cho bộ sưu tập</small></span><span aria-hidden="true">↗</span></button>
+      <button type="button" data-jump-category="merch"><span class="strip-icon" aria-hidden="true">◇</span><span><strong>Merchandise</strong><small>Mang nhân vật đi khắp nơi</small></span><span aria-hidden="true">↗</span></button>
+      <button type="button" data-jump-category="cosplay"><span class="strip-icon" aria-hidden="true">☆</span><span><strong>Cosplay</strong><small>Sẵn sàng cho lần hóa thân mới</small></span><span aria-hidden="true">↗</span></button>
+    </div>
+
+    <section id="market" class="market" aria-labelledby="market-title">
+      <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ ONE PIECE</p><h2 id="market-title">Tìm thấy món đúng gu<span>.</span></h2></div><p>Những món đồ chờ một chủ nhân mới.</p></div>
+      <form class="search-row" id="search-form" role="search">
+        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="sr-only">Tìm món đồ hoặc nhân vật</span><input id="search" type="search" placeholder="Tìm Luffy, Zoro, figure, bộ cosplay..." autocomplete="off"></label>
+        <label class="sort-label"><span class="sr-only">Sắp xếp tin đăng</span><select id="sort"><option value="newest">Mới nhất</option><option value="price-asc">Giá thấp đến cao</option><option value="price-desc">Giá cao đến thấp</option></select></label>
+      </form>
+      <div class="filter-row">
+        <div class="categories" role="group" aria-label="Lọc danh mục">
+          <button type="button" class="category active" data-category="all" aria-pressed="true">Tất cả <span>12</span></button>
+          <button type="button" class="category" data-category="figure" aria-pressed="false">Figure <span>4</span></button>
+          <button type="button" class="category" data-category="merch" aria-pressed="false">Merchandise <span>4</span></button>
+          <button type="button" class="category" data-category="cosplay" aria-pressed="false">Cosplay <span>4</span></button>
+        </div>
+        <div class="filter-checks"><label><input type="checkbox" id="saved-only"> Yêu thích</label><label><input type="checkbox" id="mine-only"> Tin của tôi</label></div>
+      </div>
+      <div class="results-meta"><p id="result-count" aria-live="polite"></p><span>One Piece · Grand Line awaits</span></div>
+      <div class="product-grid" id="product-grid"></div>
+      <div class="empty-state" id="empty-state" hidden><span aria-hidden="true">✧</span><h3 id="empty-title">Chưa tìm thấy món phù hợp</h3><p id="empty-description">Thử từ khóa khác hoặc xem thêm các danh mục nhé.</p><button type="button" class="button button-dark" id="reset-filters">Xem tất cả tin</button></div>
+    </section>
+
+    <section class="sell-banner"><div><p class="eyebrow">BỘ SƯU TẬP CẦN MỘT CHƯƠNG MỚI?</p><h2>Trao lại món đồ.<br>Giữ lại niềm đam mê.</h2><p>Đăng figure, merchandise hoặc cosplay của bạn để tìm người cùng sở thích.</p></div><button type="button" class="button button-light" data-open-listing>Đăng món đồ đầu tiên <span aria-hidden="true">↗</span></button><span class="banner-star" aria-hidden="true">✦</span></section>
+  </main>
+  <footer><a class="footer-logo" href="./">animarket<span>✦</span></a><span>Chợ đồ sưu tầm dành cho người yêu anime.</span><a href="#hero-title">Lên đầu trang ↑</a></footer>
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <dialog id="product-dialog" aria-labelledby="dialog-title"><button type="button" class="close-dialog" id="close-dialog" aria-label="Đóng chi tiết">×</button><div id="dialog-content"></div></dialog>
+
+  <dialog id="listing-dialog" aria-labelledby="listing-title">
+    <button type="button" class="close-dialog" id="close-listing" aria-label="Đóng form đăng bán">×</button>
+    <div class="form-heading"><p class="eyebrow">MÓN ĐỒ CỦA BẠN, CÂU CHUYỆN TIẾP THEO</p><h2 id="listing-title">Đăng bán trên AniMarket</h2><p>Ảnh rõ nét và mô tả đầy đủ sẽ giúp người mua chọn đúng món.</p></div>
+    <form id="listing-form">
+      <fieldset class="photo-field"><legend>Ảnh sản phẩm <span>*</span></legend><p id="photo-help">Thêm 1–3 ảnh JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh. Ảnh đầu tiên là ảnh bìa.</p><label class="photo-picker" for="listing-photos"><strong>＋ Thêm ảnh</strong><span>Chọn ảnh thật của món đồ</span></label><input class="sr-only" id="listing-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help photo-status"><div id="photo-previews" class="photo-previews"></div><p id="photo-status" class="field-help" aria-live="polite"></p></fieldset>
+      <div class="form-grid">
+        <label class="field field-wide">Tiêu đề tin <span>*</span><input name="name" id="listing-name" minlength="5" maxlength="90" placeholder="Ví dụ: Bộ cosplay Luffy — size M, đủ phụ kiện" required></label>
+        <label class="field">Danh mục <span>*</span><select name="category" id="listing-category" required><option value="figure">Figure & mô hình</option><option value="merch">Merchandise</option><option value="cosplay">Cosplay</option></select></label>
+        <label class="field">Bộ anime<input value="One Piece" readonly aria-label="Bộ anime One Piece"></label>
+        <label class="field">Nhân vật <span>*</span><input name="character" minlength="2" maxlength="60" placeholder="Monkey D. Luffy" list="character-options"  required><datalist id="character-options"><option value="Monkey D. Luffy"></option><option value="Roronoa Zoro"></option><option value="Nami"></option><option value="Sanji"></option><option value="Tony Tony Chopper"></option><option value="Nico Robin"></option><option value="Trafalgar Law"></option><option value="Portgas D. Ace"></option></datalist></label><option value="Shanks"></option>
+        <label class="field">Giá bán (VNĐ) <span>*</span><input name="price" type="number" min="1000" max="100000000" step="1" inputmode="numeric" placeholder="350000" required></label>
+        <label class="field">Tình trạng <span>*</span><select name="condition" required><option value="">Chọn tình trạng</option><option>Nguyên seal</option><option>Còn mới</option><option>Đã sử dụng</option><option>Có lỗi / thiếu phụ kiện</option></select></label>
+        <label class="field">Khu vực <span>*</span><input name="location" minlength="2" maxlength="80" placeholder="Quận / huyện, tỉnh / thành phố" required></label>
+      </div>
+      <fieldset class="category-fields" id="fields-figure"><legend>Thông tin figure</legend><div class="form-grid"><label class="field">Hãng sản xuất<input name="brand" maxlength="60" placeholder="Banpresto, Bandai, Megahouse..."></label><label class="field">Kích thước / tỉ lệ<input name="scale" maxlength="40" placeholder="Cao 22 cm / tỉ lệ 1:8"></label><label class="field field-wide">Hộp và phụ kiện<input name="figure-included" maxlength="200" placeholder="Còn hộp, đủ đế; thiếu một bàn tay thay thế..."></label></div></fieldset>
+      <fieldset class="category-fields" id="fields-merch" hidden disabled><legend>Thông tin merchandise</legend><div class="form-grid"><label class="field">Loại món đồ<input name="merch-type" maxlength="60" placeholder="Acrylic stand, móc khóa, huy hiệu..."></label><label class="field">Kích thước / số lượng<input name="dimensions" maxlength="80" placeholder="Cao 12 cm / bộ 3 chiếc"></label></div></fieldset>
+      <fieldset class="category-fields" id="fields-cosplay" hidden disabled><legend>Thông tin cosplay</legend><div class="form-grid"><label class="field">Loại đồ <span>*</span><select name="cosplay-type" required><option value="">Chọn loại đồ</option><option>Bộ trang phục</option><option>Tóc giả</option><option>Giày</option><option>Đạo cụ</option><option>Phụ kiện</option></select></label><label class="field">Kích cỡ <span>*</span><select name="size" required><option value="">Chọn kích cỡ</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>Freesize</option><option>Theo số đo</option><option>Không áp dụng</option></select></label><label class="field">Số đo / ghi chú kích cỡ<input name="measurements" maxlength="200" placeholder="Ngực 88 cm, eo 68 cm; đã chỉnh tay áo..."></label><label class="field">Các món đi kèm<input name="cosplay-included" maxlength="200" placeholder="Áo, quần, đai; không kèm tóc giả..."></label></div></fieldset>
+      <div class="form-grid"><label class="field field-wide">Mô tả chi tiết <span>*</span><textarea name="description" minlength="20" maxlength="1500" rows="4" placeholder="Mô tả thời gian sử dụng, lỗi hoặc chi tiết còn thiếu, cách nhận hàng..." required></textarea></label><label class="field">Tên người bán <span>*</span><input name="seller" minlength="2" maxlength="50" autocomplete="name" placeholder="Tên của bạn" required></label><label class="field">Điện thoại liên hệ <span>*</span><input name="contact" type="tel" minlength="9" maxlength="20" autocomplete="tel" placeholder="Số điện thoại người mua có thể liên hệ" required></label></div>
+      <p class="storage-note">Tin và ảnh được lưu trên trình duyệt hiện tại. Số điện thoại sẽ xuất hiện trong chi tiết tin của bạn.</p>
+      <p id="form-error" class="form-error" role="alert" tabindex="-1" hidden></p>
+      <div class="form-actions"><button type="button" class="button button-outline" id="cancel-listing">Để sau</button><button type="submit" class="button button-primary" id="submit-listing">Đăng tin ngay ↗</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
