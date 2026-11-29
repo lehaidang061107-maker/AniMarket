@@ -10,7 +10,7 @@ import {migrate,openDatabase} from '../backend/database.mjs';
 import {putCart,checkout} from '../backend/commerce.mjs';
 import {provisionUser} from '../backend/auth.mjs';
 import {createStorage} from '../backend/storage.mjs';
-import {createServer} from '../server.mjs';
+import {createServer} from '../backend/server.mjs';
 
 // PostgreSQL thực thi qua WASM, không phải mock truy vấn SQL.
 test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền vững',async t=>{

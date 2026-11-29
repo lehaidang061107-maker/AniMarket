@@ -1,23 +1,18 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { createApi } from "./backend/api.mjs";
+import { createApi } from "./api.mjs";
 
-// Chỉ phục vụ các file của website. Không mở các tài liệu hoặc file cấu hình khác.
+// Chỉ phục vụ các file của website (frontend/ và shared/). Không mở tài liệu hoặc file cấu hình khác.
+const html = "text/html; charset=utf-8", css = "text/css; charset=utf-8", js = "text/javascript; charset=utf-8";
 const files = new Map([
-  ["/", ["index.html", "text/html; charset=utf-8"]],
-  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
-  ["/style.css", ["style.css", "text/css; charset=utf-8"]],
-  ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
-  ["/social-ui.mjs", ["social-ui.mjs", "text/javascript; charset=utf-8"]],
-  ["/commerce-ui.mjs", ["commerce-ui.mjs", "text/javascript; charset=utf-8"]],
-  ["/marketplace-ui.mjs", ["marketplace-ui.mjs", "text/javascript; charset=utf-8"]],
-  ["/api-client.mjs", ["api-client.mjs", "text/javascript; charset=utf-8"]],
-  ["/price.mjs", ["price.mjs", "text/javascript; charset=utf-8"]],
-  ["/catalog.mjs", ["catalog.mjs", "text/javascript; charset=utf-8"]],
-  ["/listing-store.mjs", ["listing-store.mjs", "text/javascript; charset=utf-8"]],
-  ["/market-filters.mjs", ["market-filters.mjs", "text/javascript; charset=utf-8"]],
+  ["/", ["frontend/index.html", html]],
+  ["/index.html", ["frontend/index.html", html]],
+  ["/style.css", ["frontend/style.css", css]],
+  ...["app.js", "social-ui.mjs", "commerce-ui.mjs", "marketplace-ui.mjs", "api-client.mjs"].map(name => [`/${name}`, [`frontend/${name}`, js]]),
+  ...["price.mjs", "catalog.mjs", "listing-store.mjs", "market-filters.mjs"].map(name => [`/shared/${name}`, [`shared/${name}`, js]]),
 ]);
+const projectRoot = new URL("../", import.meta.url);
 export function createServer(options = {}) {
   const api = createApi(options);
   return http.createServer(async (request, response) => {
@@ -30,10 +25,10 @@ export function createServer(options = {}) {
     }
     const path = url.pathname;
     const asset = /^\/assets\/[a-z0-9-]+\.(jpg|png|webp)$/.exec(path);
-    const file = (/^\/tin\/[0-9a-f-]{36}$/.test(path) || /^\/nguoi-ban\/[0-9a-f-]{36}$/.test(path) ? files.get('/') : null) || files.get(path) || (asset ? [path.slice(1), `image/${asset[1] === "jpg" ? "jpeg" : asset[1]}`] : null);
+    const file = (/^\/tin\/[0-9a-f-]{36}$/.test(path) || /^\/nguoi-ban\/[0-9a-f-]{36}$/.test(path) ? files.get('/') : null) || files.get(path) || (asset ? [`frontend${path}`, `image/${asset[1] === "jpg" ? "jpeg" : asset[1]}`] : null);
     if (!file) { response.writeHead(404); response.end("Not found"); return; }
     try {
-      const content = await readFile(new URL(file[0], import.meta.url));
+      const content = await readFile(new URL(file[0], projectRoot));
       response.writeHead(200, { "Content-Type":file[1], "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff" });
       response.end(request.method === "HEAD" ? undefined : content);
     } catch (error) {
@@ -48,8 +43,8 @@ async function main() {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("PORT phải là số nguyên từ 1024 đến 65535.");
   let db, storage, mailer;
   if (process.env.DATABASE_URL) {
-    const { openDatabase } = await import("./backend/database.mjs");
-    const { createStorage } = await import("./backend/storage.mjs");
+    const { openDatabase } = await import("./database.mjs");
+    const { createStorage } = await import("./storage.mjs");
     db = await openDatabase();
     try {
       const { rows } = await db.query("SELECT version FROM schema_migrations WHERE version=4");
@@ -57,7 +52,7 @@ async function main() {
       storage = await createStorage();
     } catch (error) { await db.close(); throw error; }
   }
-  if(db) { const {createMailer}=await import('./backend/account-features.mjs');mailer=await createMailer(); }
+  if(db) { const {createMailer}=await import('./account-features.mjs');mailer=await createMailer(); }
   const server = createServer({db,storage,mailer,origin:process.env.APP_ORIGIN});
   server.requestTimeout = 30000;
   server.headersTimeout = 15000;

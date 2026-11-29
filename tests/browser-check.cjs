@@ -64,7 +64,7 @@ const path = require('node:path');
     await page.locator('#open-listing').click();
     await page.locator('#listing-photos').setInputFiles({name:'bad.txt', mimeType:'text/plain', buffer:Buffer.from('bad')});
     assert.match(await page.locator('#form-error').innerText(), /Chỉ nhận ảnh/);
-    await page.locator('#listing-photos').setInputFiles([path.join(__dirname, '../assets/luffy-gear5.jpg'), path.join(__dirname, '../assets/naruto-nendoroid.jpg')]);
+    await page.locator('#listing-photos').setInputFiles([path.join(__dirname, '../frontend/assets/luffy-gear5.jpg'), path.join(__dirname, '../frontend/assets/naruto-nendoroid.jpg')]);
     await page.waitForFunction(()=>document.querySelector('#photo-status').textContent==='2/3 ảnh đã chọn');
     for (const [name,value] of Object.entries({name:'Figure kiểm thử Luffy', anime:'Demon Slayer', character:'Luffy', price:'3,5tr', location:'Hà Nội', seller:'Người thử', contact:'0901234567', description:'Figure kiểm thử còn đầy đủ hộp và phụ kiện.'})) await page.locator(`#listing-form [name="${name}"]`).fill(value);
     await page.locator('#listing-form [name="condition"]').selectOption('Còn mới');

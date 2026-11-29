@@ -7,7 +7,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {migrate} from '../backend/database.mjs';
 import {createStorage,saveUpload} from '../backend/storage.mjs';
 import {writeListing} from '../backend/listings.mjs';
-import {createServer} from '../server.mjs';
+import {createServer} from '../backend/server.mjs';
 import sharp from 'sharp';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -49,7 +49,7 @@ try {
   await page.locator('#listing-form [name=location]').fill('Hà Nội');
   await page.locator('#listing-form [name=contact]').fill('0901234567');
   await page.locator('#listing-form [name=description]').fill('Figure kiểm thử đầy đủ hộp và phụ kiện, chưa bị hỏng.');
-  await page.locator('#listing-photos').setInputFiles(new URL('../assets/luffy-gear5.jpg',import.meta.url).pathname);
+  await page.locator('#listing-photos').setInputFiles(new URL('../frontend/assets/luffy-gear5.jpg',import.meta.url).pathname);
   await page.waitForFunction(()=>document.querySelector('#photo-status').textContent==='1/3 ảnh đã chọn');
   await page.locator('#submit-listing').click();
   await page.locator('#listing-dialog').waitFor({state:'hidden'});
@@ -71,7 +71,7 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM uploads')).rows[0].n,1);
   // Upload lỗi phải báo rõ, giữ form và cho thử lại.
   await page.locator('.art-button').click();await page.locator('[data-edit]').click();
-  await page.locator('#listing-photos').setInputFiles(new URL('../assets/anya-nendoroid.jpg',import.meta.url).pathname);
+  await page.locator('#listing-photos').setInputFiles(new URL('../frontend/assets/anya-nendoroid.jpg',import.meta.url).pathname);
   await page.waitForFunction(()=>document.querySelector('#photo-status').textContent==='2/3 ảnh đã chọn');
   let pendingUpload;
   await page.route('**/api/uploads',route=>{pendingUpload=route;});

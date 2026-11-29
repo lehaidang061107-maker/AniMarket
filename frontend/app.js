@@ -2,10 +2,10 @@ import { setupSocial } from "./social-ui.mjs";
 import { setupLegacyOrders } from "./commerce-ui.mjs";
 import { setupMarketplace } from "./marketplace-ui.mjs";
 import { api, uploadPhoto } from "./api-client.mjs";
-import { parsePrice, shortPrice } from "./price.mjs";
-import { catalog } from "./catalog.mjs";
-import { ListingRepository, LISTINGS_KEY, MAX_PHOTOS } from "./listing-store.mjs";
-import { filterProducts, priceRangeError } from "./market-filters.mjs";
+import { parsePrice, shortPrice } from "../shared/price.mjs";
+import { catalog } from "../shared/catalog.mjs";
+import { ListingRepository, LISTINGS_KEY, MAX_PHOTOS } from "../shared/listing-store.mjs";
+import { filterProducts, priceRangeError } from "../shared/market-filters.mjs";
 
 // Chỉ dùng demo cục bộ khi server xác nhận chưa cấu hình backend.
 let backendMode = true;

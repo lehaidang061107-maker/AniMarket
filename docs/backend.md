@@ -10,7 +10,7 @@ Cần Node.js 22 trở lên và PostgreSQL. Máy phát triển chưa có Postgre
 npm ci
 cp .env.example .env
 # Nếu dùng PostgreSQL qua Docker:
-docker compose up -d db
+docker compose -f database/compose.yaml up -d db
 # Chờ database healthy rồi chạy:
 npm run db:migrate
 npm start
@@ -79,7 +79,7 @@ Gửi **byte ảnh trực tiếp**, không dùng multipart hoặc data URL:
 curl -X POST http://127.0.0.1:5173/api/uploads \
   -H "Authorization: Bearer $ANIMARKET_TOKEN" \
   -H 'Content-Type: image/jpeg' \
-  --data-binary @assets/luffy-gear5.jpg
+  --data-binary @frontend/assets/luffy-gear5.jpg
 ```
 
 Kết quả `{image:{id,url,bytes,width,height}}`. Dùng `image.id` trong `photos` khi đăng tin.
@@ -113,7 +113,7 @@ Ví dụ JSON cho `POST /api/listings` với `Content-Type: application/json` v�
 
 - Không gửi `seller`, `sellerId`, `id`, `isDemo`, quyền hoặc thời gian tạo. Máy chủ xác định chủ tin từ phiên.
 - `authenticity`: `authentic`, `unofficial`, `unknown`; đây là khai báo của người bán, không phải chứng nhận của nền tảng.
-- `details` của figure: `brand`, `scale`, `included`; merchandise: `type`, `dimensions`; cosplay: `type`, `size`, `measurements`, `included`. Giá trị cosplay theo danh sách hiện có trong `listing-store.mjs`.
+- `details` của figure: `brand`, `scale`, `included`; merchandise: `type`, `dimensions`; cosplay: `type`, `size`, `measurements`, `included`. Giá trị cosplay theo danh sách hiện có trong `shared/listing-store.mjs`.
 - `stock`: 0–10.000. `sold` yêu cầu tồn kho 0; `active` / `reserved` yêu cầu tồn kho dương. Khi đổi trạng thái qua PATCH phải gửi tồn kho phù hợp.
 - `reserved` yêu cầu `reservedUntil` trong 7 ngày tới. Khi rời trạng thái giữ chỗ phải gửi `reservedUntil:null`. Khi hết hạn, backend tự mở bán lại trước khi trả danh sách / chi tiết. Đây là giữ chỗ thủ công bởi người bán, chưa phải cơ chế khóa tồn kho của checkout.
 - Tin đã bán không trả số điện thoại công khai; chủ tin vẫn nhận được số của chính mình để sửa tin.
@@ -149,7 +149,7 @@ Tài liệu kỹ thuật tham khảo: [node-postgres: truy vấn có tham số](
 
 ## 6. Thao tác trên giao diện
 
-1. Mở Docker Desktop, chạy `docker compose up -d db`, `npm run db:migrate`, rồi `npm start`. Migration 002 thêm cột mật khẩu; chạy lại không xóa dữ liệu.
+1. Mở Docker Desktop, chạy `docker compose -f database/compose.yaml up -d db`, `npm run db:migrate`, rồi `npm start`. Migration 002 thêm cột mật khẩu; chạy lại không xóa dữ liệu.
 2. Mở `http://127.0.0.1:5173`, bấm **Đăng nhập**, chọn **Chưa có tài khoản? Đăng ký**. Dùng tên hiển thị, email và mật khẩu từ 12 đến 128 ký tự.
 3. Bấm **Đăng bán**. Chọn 1–3 ảnh, nhập thông tin và đăng tin. Ảnh được tải lên backend; tên người bán lấy từ tài khoản.
 4. Mở **Tin của tôi**, bấm vào tin để sửa, đánh dấu đã bán, mở bán lại hoặc xóa sau xác nhận. Chủ tin vẫn thấy số điện thoại của chính mình khi sửa tin đã bán.

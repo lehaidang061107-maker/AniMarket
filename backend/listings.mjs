@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {normalizeText} from '../market-filters.mjs';
+import {normalizeText} from '../shared/market-filters.mjs';
 import {validateListing,listingSearch} from './validation.mjs';
 import {ApiError,notFound,forbidden} from './errors.mjs';
 

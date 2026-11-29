@@ -24,12 +24,12 @@ try {
     const {rows:[count]}=await db.query('SELECT count(*)::int AS total FROM listings');
     if(count.total) throw new Error('Chỉ seed khi chưa có tin; không trộn dữ liệu mẫu với dữ liệu người dùng.');
     storage=await createStorage();
-    const {catalog}=await import('../catalog.mjs');
+    const {catalog}=await import('../shared/catalog.mjs');
     const {user}=await provisionUser(db,'demo@animarket.invalid','Người bán demo');
     for(const listing of catalog) {
       const photos=[];
       for(const path of listing.photos) {
-        const image=await saveUpload(db,storage,user.id,await readFile(new URL(`../${path}`,import.meta.url)),'image/jpeg');
+        const image=await saveUpload(db,storage,user.id,await readFile(new URL(`../frontend/${path}`,import.meta.url)),'image/jpeg');
         photos.push(image.id);
       }
       await writeListing(db,user,null,{

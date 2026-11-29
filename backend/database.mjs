@@ -24,7 +24,7 @@ export async function migrate(db) {
     for (const [version,file] of [[1,'001_initial.sql'],[2,'002_password_auth.sql'],[3,'003_marketplace.sql'],[4,'004_conversations.sql']]) {
       const {rows}=await client.query('SELECT version FROM schema_migrations WHERE version=$1',[version]);
       if(!rows.length) {
-        await client.query(await readFile(new URL(`./migrations/${file}`,import.meta.url),'utf8'));
+        await client.query(await readFile(new URL(`../database/migrations/${file}`,import.meta.url),'utf8'));
         await client.query('INSERT INTO schema_migrations(version) VALUES ($1)',[version]);
       }
     }

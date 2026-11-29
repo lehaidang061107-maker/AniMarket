@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ListingRepository, LISTINGS_KEY } from '../listing-store.mjs';
+import { ListingRepository, LISTINGS_KEY } from '../shared/listing-store.mjs';
 const draft = { name:'Figure Luffy', character:'Luffy', category:'figure', price:100000, condition:'Còn mới', location:'Hà Nội', seller:'Người bán', contact:'0901234567', description:'Figure còn đẹp và đầy đủ hộp phụ kiện.', photos:['data:image/jpeg;base64,YQ=='], details:{} };
 function setup() {
   const data = new Map();

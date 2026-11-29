@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrice, shortPrice } from '../price.mjs';
-import { validateListing } from '../listing-store.mjs';
+import { parsePrice, shortPrice } from '../shared/price.mjs';
+import { validateListing } from '../shared/listing-store.mjs';
 
 test('Vietnamese price entry accepts shorthand and grouped dong amounts', () => {
   for (const [input, expected] of [['3tr',3000000],['3,5tr',3500000],['3.5 TR',3500000],['350k',350000],['1,5 triệu',1500000],['3.000.000',3000000],['3,000,000đ',3000000],['350000',350000]]) assert.equal(parsePrice(input),expected,input);

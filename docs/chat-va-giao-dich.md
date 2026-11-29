@@ -3,7 +3,7 @@
 ## Mở bản mới trên máy
 
 ```sh
-docker compose up -d db
+docker compose -f database/compose.yaml up -d db
 npm run db:migrate
 npm start
 ```
@@ -69,3 +69,13 @@ Các API riêng tư cần phiên đăng nhập; thao tác ghi cần header `X-An
 ## Kiểm tra
 
 `npm test` dùng database kiểm thử. `node tests/social-browser-check.mjs` chạy luồng hai tài khoản và quản trị bằng Chrome; cần Playwright, có thể chỉ đường dẫn module qua `PLAYWRIGHT_MODULE`. Kiểm tra native PostgreSQL hỗ trợ `TEST_DATABASE_URL`, tạo schema tạm rồi xóa schema đó khi kết thúc. Không tạo dữ liệu thử trong các bảng thật đang dùng.
+
+## Dữ liệu chat ảo để thử giao diện
+
+Chạy `node --env-file-if-exists=.env backend/scripts/create-chat-sandbox.mjs` khi PostgreSQL cục bộ đang bật. Lệnh tạo bốn tài khoản riêng có tên “Kiểm thử”, ba tin `[KIỂM THỬ]` và ba cuộc trò chuyện gồm chữ, ảnh minh họa, đề nghị giá và vai trò mua / bán. Không dùng để giao dịch thật; không nhắn vào tài khoản sẵn có.
+
+Email và mật khẩu được lưu tại `.data/chat-sandbox.json` (không đưa vào Git). Chạy lại lệnh sẽ hiển thị bộ đã tạo. Đăng nhập tài khoản đầu tiên để xem ba cuộc trò chuyện; dùng cửa sổ ẩn danh đăng nhập tài khoản thứ hai để thử nhắn hai chiều. Các tài khoản không có quyền quản trị. Đề nghị mẫu hết hạn sau 24 giờ; có thể tạo lại đề nghị từ tài khoản người bán.
+
+Giao diện hộp thư có tên viết tắt, ngày cập nhật, dấu chưa đọc và cuộc trò chuyện đang chọn. Khung chat tách phần thông tin món hàng, nội dung cuộn và vùng soạn tin; trên màn hình nhỏ dùng nút “Danh sách” để quay về hộp thư.
+
+Bố cục chat cập nhật: thẻ giao dịch mặc định thu gọn dưới nội dung; bấm “Giao dịch · Xem chi tiết” để mở các nút xác nhận. Ô soạn tin nằm sát đáy, nút ＋ mở phần đính kèm ảnh, nút mũi tên gửi tin. Enter gửi tin, Shift+Enter xuống dòng. Khung tin nhắn cuộn riêng, các thông báo hệ thống hiển thị nhỏ ở giữa.

@@ -124,6 +124,28 @@ test('Chat, giữ hàng, xác nhận hai bên, đánh giá và lịch sử riên
   assert.equal((await r('/api/trades',{token:buyer.token})).body.external.length,0);
   assert.equal((await r(`/api/sellers/${seller.user.id}/reviews`)).body.counts.sold,1);
  });
+ await t.test('Giữ hàng đồng thời với bán ngoài không vượt kho; giá đã chốt không đổi theo tin',async()=>{
+  const x=await product(1),chat=(await open(x)).body.conversation.id,proposal=(await offer(chat)).body.trade;
+  const results=await Promise.all([act(proposal.id,'accept'),r(`/api/listings/${x.id}/external-sale`,{method:'POST',token:seller.token,body:{clientId:randomUUID(),quantity:1,price:300000}})]);
+  assert.deepEqual(results.map(x=>x.status).sort(),results[0].status===200 ? [200,409] : [204,409]);
+  if(results[0].status===200){
+   assert.equal((await r('/api/listings/'+x.id,{method:'PATCH',token:seller.token,body:{price:500000,name:'Tên mới sau khi chốt'}})).status,200);
+   const saved=(await r(`/api/conversations/${chat}/trades`,{token:buyer.token})).body.items[0];assert.equal(saved.price,320000);assert.equal(saved.name,x.name);
+   assert.equal((await act(proposal.id,'cancel')).status,200);
+  }
+ });
+ await t.test('Đánh giá một phía công khai sau 3 ngày; xóa tin không mất chat hoặc giao dịch',async()=>{
+  const x=await product(),chat=(await open(x)).body.conversation.id,proposal=(await offer(chat)).body.trade;
+  await act(proposal.id,'accept');await act(proposal.id,'received');await act(proposal.id,'paid',seller);
+  assert.equal((await r('/api/trades/'+proposal.id+'/reviews',{method:'POST',token:buyer.token,body:{stars:3,content:'Giao dịch thử kiểm tra thời hạn công khai đánh giá.'}})).status,201);
+  let reviews=(await r(`/api/sellers/${seller.user.id}/reviews`)).body.items;assert.equal(reviews.some(v=>v.content.includes('thời hạn')),false);
+  await db.query("UPDATE trade_reviews SET created_at=now()-interval '3 days 1 minute' WHERE trade_id=$1",[proposal.id]);
+  reviews=(await r(`/api/sellers/${seller.user.id}/reviews`)).body.items;assert.equal(reviews.some(v=>v.content.includes('thời hạn')),true);
+  assert.equal((await r('/api/listings/'+x.id,{method:'DELETE',token:seller.token})).status,204);
+  const thread=(await r('/api/conversations/'+chat,{token:buyer.token})).body;assert.equal(thread.conversation.listing_id,null);assert.equal(thread.conversation.listing_name,x.name);assert.ok(thread.messages.length);
+  const saved=(await r('/api/trades',{token:buyer.token})).body.items.find(v=>v.id===proposal.id);assert.equal(saved.status,'completed');assert.equal(saved.name,x.name);assert.equal(saved.price,320000);
+  assert.equal((await r(`/api/conversations/${chat}/messages`,{method:'POST',token:buyer.token,body:{clientId:randomUUID(),content:'Vẫn xem và trao đổi sau khi tin được xóa.'}})).status,201);
+ });
  await t.test('Tin đã xem riêng theo tài khoản, giới hạn 50, bỏ qua tin ẩn và xóa lịch sử',async()=>{
   const base=await product();let ids=[];
   for(let i=0;i<51;i++){const id=randomUUID();await db.query("INSERT INTO listings SELECT (jsonb_populate_record(NULL::listings,to_jsonb(l)||jsonb_build_object('id',$2::text))).* FROM listings l WHERE id=$1",[base.id,id]);ids.push(id);assert.equal((await r('/api/recent/'+id,{method:'POST',token:buyer.token})).status,204);}

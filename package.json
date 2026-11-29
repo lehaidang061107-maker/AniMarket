@@ -7,7 +7,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.mjs",
+    "start": "node --env-file-if-exists=.env backend/server.mjs",
+    "db:up": "docker compose -f database/compose.yaml up -d",
+    "db:down": "docker compose -f database/compose.yaml down",
     "db:migrate": "node --env-file-if-exists=.env backend/cli.mjs migrate",
     "db:user": "node --env-file-if-exists=.env backend/cli.mjs user",
     "db:admin": "node --env-file-if-exists=.env backend/cli.mjs admin",
