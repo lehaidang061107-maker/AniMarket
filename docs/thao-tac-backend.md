@@ -12,8 +12,8 @@ Mở Docker Desktop và chờ Engine running. Trong Terminal:
 
 ```sh
 cd /Users/HaiDang/Documents/AniMarket
-docker compose up -d db
-docker compose ps
+docker compose -f database/compose.yaml up -d db
+docker compose -f database/compose.yaml ps
 npm start
 ```
 
@@ -50,20 +50,20 @@ Có thể kiểm tra khi thao tác web: Chrome → Command+Option+I → Network 
 Chạy trong thư mục dự án:
 
 ```sh
-docker compose ps
-docker compose logs --tail=50 db
-docker compose stop db
-docker compose up -d db
+docker compose -f database/compose.yaml ps
+docker compose -f database/compose.yaml logs --tail=50 db
+docker compose -f database/compose.yaml stop db
+docker compose -f database/compose.yaml up -d db
 ```
 
 Lần lượt: xem trạng thái, xem 50 dòng log, dừng PostgreSQL, bật lại PostgreSQL. Dừng rồi bật lại giữ dữ liệu. Khi xem trên Docker Desktop, vào Containers, mở nhóm `animarket`, chọn `db` để xem trạng thái / Logs.
 
-Kết thúc làm việc: Ctrl+C trong Terminal chạy `npm start`, sau đó `docker compose stop db`.
+Kết thúc làm việc: Ctrl+C trong Terminal chạy `npm start`, sau đó `docker compose -f database/compose.yaml stop db`.
 
 ## Vào PostgreSQL và đọc SQL
 
 ```sh
-docker compose exec db psql -U animarket -d animarket
+docker compose -f database/compose.yaml exec db psql -U animarket -d animarket
 ```
 
 Khi thấy `animarket=#`, bạn đang ở bên trong PostgreSQL, nhập SQL hoặc lệnh psql dưới đây (không nhập lệnh Docker tại dấu nhắc này):

@@ -55,23 +55,31 @@ Nếu dùng VS Code, mở thư mục dự án và chọn **Terminal → Run Task
 
 ```text
 AniMarket/
-├── assets/                  # Ảnh sản phẩm và sources.json ghi nguồn ảnh
-├── .vscode/tasks.json       # Tác vụ chạy web trong VS Code
-├── index.html               # Cấu trúc trang và form đăng bán
-├── style.css                # Giao diện và bố cục responsive
-├── app.js                   # Tìm kiếm, lọc, yêu thích, chi tiết và đăng tin
-├── api-client.mjs           # Gọi API, tải ảnh và xử lý lỗi HTTP
-├── backend/                 # API, tài khoản, PostgreSQL, migration và lưu ảnh
-├── compose.yaml             # PostgreSQL cho phát triển
-├── docs/                    # Hướng dẫn backend và thực hành SQL
-├── price.mjs                # Đọc và hiển thị giá dạng k / tr
-├── catalog.mjs              # Dữ liệu sản phẩm mẫu
-├── listing-store.mjs        # Kiểm tra dữ liệu và lưu/xóa tin cục bộ
-├── market-filters.mjs       # Quy tắc tìm kiếm, lọc và sắp xếp
-├── tests/                  # Kiểm thử dữ liệu, bộ lọc và trình duyệt
-├── server.mjs               # Máy chủ phục vụ file trên localhost
-├── README.md                # Giới thiệu và hướng dẫn chạy
-├── plan.md                  # Phạm vi và lộ trình phát triển
+├── frontend/                # FE — giao diện chạy trên trình duyệt
+│   ├── index.html           # Cấu trúc trang và form đăng bán
+│   ├── style.css            # Giao diện và bố cục responsive
+│   ├── app.js               # Tìm kiếm, lọc, yêu thích, chi tiết và đăng tin
+│   ├── *-ui.mjs             # Module giao diện: chat, giao dịch, đơn hàng
+│   ├── api-client.mjs       # Gọi API, tải ảnh và xử lý lỗi HTTP
+│   └── assets/              # Ảnh sản phẩm và sources.json ghi nguồn ảnh
+├── shared/                  # Dùng chung cho cả FE và BE
+│   ├── price.mjs            # Đọc và hiển thị giá dạng k / tr
+│   ├── catalog.mjs          # Dữ liệu sản phẩm mẫu
+│   ├── listing-store.mjs    # Kiểm tra dữ liệu và lưu/xóa tin cục bộ
+│   └── market-filters.mjs   # Quy tắc tìm kiếm, lọc và sắp xếp
+├── backend/                 # BE — Node.js
+│   ├── server.mjs           # Máy chủ web + API, cổng 5173
+│   ├── api.mjs, *-routes.mjs# Định tuyến API
+│   ├── auth, chat, trades…  # Nghiệp vụ: tài khoản, chat, giao dịch, lưu ảnh
+│   ├── database.mjs         # Kết nối PostgreSQL và chạy migration
+│   ├── cli.mjs              # Lệnh migrate / user / admin / seed
+│   └── scripts/             # Script tạo dữ liệu kiểm thử
+├── database/                # DB — PostgreSQL
+│   ├── compose.yaml         # Docker Compose chạy PostgreSQL 17
+│   └── migrations/*.sql     # Cấu trúc bảng
+├── tests/                   # Kiểm thử tự động và trình duyệt
+├── docs/, docx/             # Tài liệu
+└── .env.example             # Mẫu biến môi trường
 ```
 
 ## Giới hạn hiện tại
@@ -88,7 +96,7 @@ Backend giai đoạn 2 đã có migration PostgreSQL, API tin đăng, upload ả
 
 ## Nguồn ảnh
 
-Nguồn ảnh được ghi tại [assets/sources.json](assets/sources.json). Ảnh hiện dùng để tham chiếu cho bản demo cục bộ; khi triển khai công khai hoặc thương mại cần dùng ảnh của người bán hoặc ảnh đã được cấp quyền phù hợp.
+Nguồn ảnh được ghi tại [frontend/assets/sources.json](frontend/assets/sources.json). Ảnh hiện dùng để tham chiếu cho bản demo cục bộ; khi triển khai công khai hoặc thương mại cần dùng ảnh của người bán hoặc ảnh đã được cấp quyền phù hợp.
 
 ## Tài liệu Word
 
@@ -106,7 +114,7 @@ Thư mục [docx](docx/) lưu bộ tài liệu tiếng Việt, cập nhật ngà
 
 Chạy `node --test tests/*.test.mjs` để kiểm tra vòng đời tin, giới hạn dữ liệu, tương thích dữ liệu cũ, lỗi lưu trữ và bộ lọc.
 
-Kiểm tra trình duyệt: khởi động `node server.mjs`, sau đó chạy `node tests/browser-check.cjs` trong môi trường có thư viện Playwright và Chrome. Nếu Playwright được cài ở ngoài dự án, đặt `PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới module đó. Có thể đặt `BROWSER_CHANNEL` để dùng kênh trình duyệt khác và `SCREENSHOT_PATH` để lưu ảnh kiểm tra. Bộ kiểm thử dùng hồ sơ trình duyệt riêng.
+Kiểm tra trình duyệt: khởi động `npm start`, sau đó chạy `node tests/browser-check.cjs` trong môi trường có thư viện Playwright và Chrome. Nếu Playwright được cài ở ngoài dự án, đặt `PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới module đó. Có thể đặt `BROWSER_CHANNEL` để dùng kênh trình duyệt khác và `SCREENSHOT_PATH` để lưu ảnh kiểm tra. Bộ kiểm thử dùng hồ sơ trình duyệt riêng.
 
 Bộ kiểm thử trình duyệt bao gồm tìm kiếm, lọc kết hợp, khoảng giá sai, yêu thích, chọn ảnh, đăng/sửa/đã bán/mở bán lại/xóa, tải lại trang, dữ liệu lỗi và thử đọc lại, đóng hộp thoại bằng Escape và kiểm tra tràn ngang ở chiều rộng 320/390/768/1280px.
 
@@ -114,7 +122,7 @@ Nghiệm thu bổ sung: chạy `node tests/stage1-check.cjs`. Chọn `BROWSER_EN
 
 Kết quả ngày 08/11/2026: **13 kiểm thử dữ liệu đạt; 14 nhóm nghiệm thu bổ sung đạt trên mỗi engine Chrome, Firefox và WebKit**. Luồng chính trên Chrome cũng đạt. Xem [báo cáo nghiệm thu](tests/acceptance-stage1.md) và [bằng chứng JSON](tests/reports/stage1-2026-11-08.json). Chưa kiểm tra Safari hoặc điện thoại thật và chưa đánh giá trợ năng toàn diện.
 
-Khi chỉnh sửa `server.mjs`, cần khởi động lại máy chủ để các module mới được phục vụ.
+Khi chỉnh sửa `backend/server.mjs`, cần khởi động lại máy chủ để các module mới được phục vụ.
 
 ## Dùng bộ lọc chi tiết
 
@@ -127,7 +135,7 @@ Kiểm tra chế độ giao diện và thẻ danh mục: `node tests/theme-check
 
 ## Backend giai đoạn 2
 
-- Cấu hình mẫu: `.env.example`; PostgreSQL phát triển: `compose.yaml`.
+- Cấu hình mẫu: `.env.example`; PostgreSQL phát triển: `database/compose.yaml`.
 - Hướng dẫn cài đặt, tạo tài khoản thử, API và giới hạn: [docs/backend.md](docs/backend.md).
 - Kiểm thử cả frontend logic và backend: `npm test` (cần `npm ci` trước).
 - 32 kiểm thử đạt trên cả PostgreSQL nhúng PGlite và PostgreSQL độc lập qua driver `pg`; CLI và khởi động lại server cũng đạt. Xem [nghiệm thu giai đoạn 2](tests/acceptance-stage2.md). Bucket S3 thật chưa được kiểm chứng.
@@ -135,7 +143,7 @@ Kiểm tra chế độ giao diện và thẻ danh mục: `node tests/theme-check
 
 ## Kết nối giao diện với PostgreSQL
 
-Dùng `docker compose up -d db`, `npm run db:migrate`, rồi `npm start`. PostgreSQL Docker của dự án dùng cổng máy Mac **5433** để tránh trùng dịch vụ trên 5432. Nếu server đang chạy, dừng bằng Ctrl+C rồi chạy lại sau khi cập nhật mã.
+Dùng `docker compose -f database/compose.yaml up -d db`, `npm run db:migrate`, rồi `npm start`. PostgreSQL Docker của dự án dùng cổng máy Mac **5433** để tránh trùng dịch vụ trên 5432. Nếu server đang chạy, dừng bằng Ctrl+C rồi chạy lại sau khi cập nhật mã.
 
 Mở trang chủ, chọn **Đăng nhập → Chưa có tài khoản? Đăng ký**. Nhập tên, email và mật khẩu từ 12 đến 128 ký tự. Sau đó bấm **Đăng bán**, thêm ảnh và nhập thông tin; xem / sửa / đổi trạng thái / xóa tại **Tin của tôi**. Yêu thích được lưu theo tài khoản. Tài khoản CLI cũ chưa có mật khẩu; tạo tài khoản web bằng email khác, không chiếm hoặc đổi tài khoản cũ.
 

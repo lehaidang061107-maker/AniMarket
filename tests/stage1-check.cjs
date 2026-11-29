@@ -6,7 +6,7 @@ const path = require('node:path');
 const baseURL = process.env.BASE_URL || 'http://127.0.0.1:5173';
 const engine = process.env.BROWSER_ENGINE || 'chromium';
 const key = 'animarket:listings:v1', fav = 'animarket:favorites:v1';
-const asset = path.join(__dirname, '../assets/luffy-gear5.jpg');
+const asset = path.join(__dirname, '../frontend/assets/luffy-gear5.jpg');
 const results = [];
 let browser;
 async function waitCount(page, selector, count) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalog } from '../catalog.mjs';
-import { filterProducts, priceRangeError } from '../market-filters.mjs';
+import { catalog } from '../shared/catalog.mjs';
+import { filterProducts, priceRangeError } from '../shared/market-filters.mjs';
 
 test('Vietnamese search and region match without accents', () => {
   assert.deepEqual(filterProducts(catalog, {query:'toc gia'}).map(p => p.id), [9]);

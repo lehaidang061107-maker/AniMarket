@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import {migrate,openDatabase} from '../../backend/database.mjs';
 import {createStorage} from '../../backend/storage.mjs';
-import {createServer} from '../../server.mjs';
+import {createServer} from '../../backend/server.mjs';
 export async function fixture() {
  const dir=await mkdtemp(join(tmpdir(),'animarket-social-'));let engine,admin;
  const schema=`social_${randomUUID().replaceAll('-','')}`;

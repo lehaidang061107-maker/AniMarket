@@ -3,7 +3,7 @@
 Chạy migration mới trước khi mở web:
 
 ```sh
-docker compose up -d db
+docker compose -f database/compose.yaml up -d db
 npm run db:migrate
 npm start
 ```
