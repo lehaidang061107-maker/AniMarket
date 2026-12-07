@@ -14,7 +14,7 @@ Ngày kiểm chứng: **08/11/2026**, trên macOS. Phạm vi: bản cục bộ, 
 | `tests/stage1-check.cjs` | Firefox 153.0 của Playwright | 14/14 nhóm đạt |
 | `tests/stage1-check.cjs` | WebKit 26.5 của Playwright | 14/14 nhóm đạt |
 
-Không có lỗi JavaScript ngoài dự kiến trong các lượt kiểm tra thành công. Bằng chứng có phiên bản, thời gian và kết quả từng nhóm tại [reports/stage1-2026-11-08.json](reports/stage1-2026-11-08.json).
+Không có lỗi JavaScript ngoài dự kiến trong các lượt kiểm tra thành công. Bằng chứng có phiên bản, thời gian và kết quả từng nhóm tại [reports/stage1-2026-11-08.json](../../tests/reports/stage1-2026-11-08.json).
 
 ## Phạm vi đã kiểm tra
 

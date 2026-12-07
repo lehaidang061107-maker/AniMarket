@@ -1,14 +1,6 @@
 # Chat và giao dịch AniMarket
 
-## Mở bản mới trên máy
-
-```sh
-docker compose -f database/compose.yaml up -d db
-npm run db:migrate
-npm start
-```
-
-Mở http://127.0.0.1:5173 rồi tải lại trang. Migration 004 thêm dữ liệu mới, không xóa tài khoản / tin / đơn cũ. Cần PostgreSQL đang chạy để dùng tài khoản và chat; giao diện demo không có giao dịch nhiều người dùng.
+Cần backend PostgreSQL đang chạy; xem [cài đặt](cai-dat.md). Demo không có giao dịch nhiều người dùng.
 
 ## Thử với hai tài khoản
 

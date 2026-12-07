@@ -1,5 +1,7 @@
 # Rà soát code AniMarket — 08/11/2026
 
+Đây là báo cáo lịch sử. Các mục “còn nên làm” phản ánh thời điểm rà soát; xem [lộ trình hiện tại](../ke-hoach/lo-trinh.md) để biết công việc tiếp theo.
+
 ## Phạm vi
 
 Đọc frontend, gọi API, xác thực, phân quyền tin / ảnh, truy vấn PostgreSQL, validation, server phục vụ file, cấu hình và tài liệu. Sửa lỗi có thể tái hiện; giữ nguyên dữ liệu đang dùng và chế độ demo cục bộ.

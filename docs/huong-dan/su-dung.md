@@ -1,14 +1,15 @@
-# Chức năng AniMarket — bản cục bộ ngày 09/11/2026
+# Sử dụng website
 
-Chạy migration mới trước khi mở web:
+Hoàn thành [cài đặt](cai-dat.md) và kiểm tra health trước khi dùng tài khoản.
 
-```sh
-docker compose -f database/compose.yaml up -d db
-npm run db:migrate
-npm start
-```
+## Tài khoản và đăng tin
 
-Mở http://127.0.0.1:5173, không dùng Go Live. Phiên bản này vẫn dùng PostgreSQL / Docker trên máy. Chưa triển khai hosting.
+1. Mở http://127.0.0.1:5173 → **Đăng nhập → Chưa có tài khoản? Đăng ký**. Mật khẩu từ 12 đến 128 ký tự.
+2. Bấm **Đăng bán**, nhập thông tin và chọn 1–3 ảnh JPG/PNG/WebP, mỗi ảnh đầu vào tối đa 5 MB.
+3. Giá từ 1.000 đến 100.000.000 VNĐ, hỗ trợ dạng `350k`, `3,5tr`; mô tả tối thiểu 20 ký tự.
+4. Vào **Tin của tôi** để sửa, đổi trạng thái hoặc xóa; yêu thích được lưu theo tài khoản.
+
+Demo không có đăng nhập; dữ liệu demo cũ không tự chuyển vào PostgreSQL.
 
 ## Hồ sơ và link chia sẻ
 

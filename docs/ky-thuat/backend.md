@@ -1,28 +1,10 @@
-# Backend AniMarket — giai đoạn 2
+# Backend và API
 
 Backend dùng Node.js HTTP, PostgreSQL qua `pg`, ảnh được kiểm tra và mã hóa lại bằng `sharp`. Lưu ảnh trên ổ đĩa khi phát triển; chuyển sang bucket S3 hoặc tương thích S3 khi triển khai. Không cần đổi giao diện demo để thử API.
 
 ## 1. Cài đặt và chạy
 
-Cần Node.js 22 trở lên và PostgreSQL. Máy phát triển chưa có PostgreSQL thì có thể cài Docker Desktop rồi dùng cấu hình Docker Compose trong dự án.
-
-```sh
-npm ci
-cp .env.example .env
-# Nếu dùng PostgreSQL qua Docker:
-docker compose -f database/compose.yaml up -d db
-# Chờ database healthy rồi chạy:
-npm run db:migrate
-npm start
-```
-
-Nếu đã có PostgreSQL, tạo database riêng và sửa `DATABASE_URL` trong `.env`; không cần Docker. Mật khẩu trong Compose chỉ dành cho máy phát triển, cổng DB chỉ mở trên loopback. Dùng thông tin truy cập riêng và kết nối TLS do nhà cung cấp hướng dẫn khi triển khai; không tắt xác minh chứng chỉ.
-
-- Giao diện: `http://127.0.0.1:5173`.
-- Kiểm tra backend: `GET http://127.0.0.1:5173/api/health`.
-- Migration là lệnh riêng, không tự chạy khi khởi động server; chạy lại không xóa dữ liệu.
-- Khi chưa đặt `DATABASE_URL`, giao diện demo vẫn chạy; API trả 503.
-- Giao diện đã kết nối API khi có backend; hỗ trợ đăng ký / đăng nhập bằng cookie. Không tự chuyển hoặc xóa tin localStorage. PostgreSQL trong Compose mở trên cổng máy Mac 5433 (bên trong container vẫn là 5432).
+Xem [cài đặt](../huong-dan/cai-dat.md). Server phục vụ web và API cùng origin. `/api/health` trả `200` với `{"status":"ok"}` khi kết nối DB và migration sẵn sàng. Migration chạy riêng bằng `npm run db:migrate`, không tự chạy khi khởi động web.
 
 ## 2. Tài khoản thử API
 
@@ -141,7 +123,7 @@ npm test
 
 `tests/backend.test.mjs` chạy migration và SQL bằng PostgreSQL nhúng PGlite trên thư mục tạm, gọi HTTP thật và xử lý ảnh thật; kiểm tra cả đóng / mở lại DB. Không cần Docker cho bộ kiểm thử này. Có thể chạy cùng bộ kiểm thử qua driver `pg` tới PostgreSQL độc lập bằng `TEST_DATABASE_URL=... npm test`. Bộ kiểm thử tạo schema riêng ngẫu nhiên và dọn schema đó khi xong; dùng DB thử nghiệm riêng, không dùng production.
 
-Bằng chứng ngày 08/11/2026: 32/32 kiểm thử đạt trên cả PGlite và PostgreSQL độc lập tạm (18.6, qua `pg`), gồm 13 kiểm thử cũ, 17 nhóm API trong luồng tích hợp và 2 kiểm thử bao ngoài. CLI migrate / tạo tài khoản / seed và khởi động lại tiến trình server giữ 15 tin mẫu cùng ảnh cũng đạt. Xem [báo cáo nghiệm thu](../tests/acceptance-stage2.md). Chưa kiểm chứng bucket S3 thật hoặc triển khai công khai. Môi trường hạn chế mở cổng loopback cần cho phép chạy test HTTP cục bộ.
+Bằng chứng ngày 08/11/2026: 32/32 kiểm thử đạt trên cả PGlite và PostgreSQL độc lập tạm (18.6, qua `pg`), gồm 13 kiểm thử cũ, 17 nhóm API trong luồng tích hợp và 2 kiểm thử bao ngoài. CLI migrate / tạo tài khoản / seed và khởi động lại tiến trình server giữ 15 tin mẫu cùng ảnh cũng đạt. Xem [báo cáo nghiệm thu](../bao-cao/nghiem-thu-giai-doan-2.md). Chưa kiểm chứng bucket S3 thật hoặc triển khai công khai. Môi trường hạn chế mở cổng loopback cần cho phép chạy test HTTP cục bộ.
 
 Trước phát hành: chạy migration và smoke test trên PostgreSQL / kho ảnh mục tiêu; kiểm tra sao lưu, phục hồi, quota và quyền bucket; hoàn thiện xác minh email, khôi phục tài khoản và quản trị trước khi phát hành công khai.
 
@@ -166,4 +148,4 @@ Tham khảo: [Node.js scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpas
 
 ## 7. Mở rộng MVP ngày 09/11/2026
 
-Migration 003 bổ sung hồ sơ, token xác minh / khôi phục, nhật ký kiểm duyệt và dữ liệu đơn cũ. Migration 004 bổ sung chat, giữ hàng, giao dịch xác nhận hai bên, đánh giá và tin đã xem; giỏ hàng / tạo đơn mới đã ngừng. API / hướng dẫn từng vai trò tại [hướng dẫn MVP](huong-dan-mvp.md). Khởi động lại server sau migration. Giao nhận và tiền hàng do hai bên thỏa thuận, không tích hợp thanh toán hoặc vận chuyển. Xem [luồng chat và giao dịch](chat-va-giao-dich.md). Hộp thư thử chỉ dành cho phát triển; SMTP thật cần cấu hình và nghiệm thu riêng.
+Migration 003 bổ sung hồ sơ, token xác minh / khôi phục, nhật ký kiểm duyệt và dữ liệu đơn cũ. Migration 004 bổ sung chat, giữ hàng, giao dịch xác nhận hai bên, đánh giá và tin đã xem; giỏ hàng / tạo đơn mới đã ngừng. API / hướng dẫn từng vai trò tại [hướng dẫn MVP](../huong-dan/su-dung.md). Khởi động lại server sau migration. Giao nhận và tiền hàng do hai bên thỏa thuận, không tích hợp thanh toán hoặc vận chuyển. Xem [luồng chat và giao dịch](../huong-dan/chat-va-giao-dich.md). Hộp thư thử chỉ dành cho phát triển; SMTP thật cần cấu hình và nghiệm thu riêng.

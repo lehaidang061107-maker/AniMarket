@@ -40,7 +40,7 @@ npm test
 
 Để chạy cùng bộ kiểm thử bằng PostgreSQL độc lập, cấu hình `TEST_DATABASE_URL` tới một DB thử nghiệm rồi chạy `npm test`. Kiểm thử tạo schema ngẫu nhiên, dùng schema đó và xóa khi xong; không chạy trên production. Thông tin kết nối không được ghi vào báo cáo.
 
-Smoke test CLI: làm theo [hướng dẫn backend](../docs/backend.md), dùng DB phát triển trống, bật `SEED_DEMO=true` cho bước seed; dừng / khởi động lại `npm start` và kiểm tra `/api/health`, `/api/listings`, ảnh của tin. Việc seed là chủ động, không nằm trong bước khởi động bình thường.
+Smoke test CLI: làm theo [hướng dẫn backend](../ky-thuat/backend.md), dùng DB phát triển trống, bật `SEED_DEMO=true` cho bước seed; dừng / khởi động lại `npm start` và kiểm tra `/api/health`, `/api/listings`, ảnh của tin. Việc seed là chủ động, không nằm trong bước khởi động bình thường.
 
 ## Giới hạn
 
@@ -48,4 +48,4 @@ Smoke test CLI: làm theo [hướng dẫn backend](../docs/backend.md), dùng DB
 - Chưa có đăng ký / đăng nhập giao diện, kết nối frontend, quản trị hoặc xác minh email / điện thoại; thuộc giai đoạn 3.
 - Chưa có giỏ hàng, checkout, khóa tồn kho theo đơn, thanh toán hoặc đánh giá uy tín. Giữ chỗ hiện do chủ tin điều chỉnh.
 - Cần dọn upload không còn sử dụng, phiên hết hạn; kiểm chứng sao lưu / phục hồi và giới hạn yêu cầu dùng chung trước mở công khai.
-- Bộ Word hiện phản ánh giai đoạn 1; tài liệu giai đoạn 2 là `docs/backend.md`, `plan.md` và báo cáo này.
+- Bộ Word phản ánh giai đoạn 1; xem [backend](../ky-thuat/backend.md), [lộ trình](../ke-hoach/lo-trinh.md) và báo cáo này cho phần phát triển tiếp theo.

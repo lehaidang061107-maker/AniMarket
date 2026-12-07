@@ -43,7 +43,7 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120,
       // Một trang có thể tải 20–60 ảnh; tách khỏi ngân sách gọi API.
       const isImage=url.pathname.startsWith('/uploads/');
       rate(`${isImage ? 'image' : 'ip'}:${request.socket.remoteAddress}`,isImage ? rateLimit*5 : rateLimit);
-      if(!db || !storage) throw new ApiError(503,'BACKEND_NOT_CONFIGURED','Backend chưa được cấu hình. Xem docs/backend.md.');
+      if(!db || !storage) throw new ApiError(503,'BACKEND_NOT_CONFIGURED','Backend chưa được cấu hình. Xem docs/huong-dan/cai-dat.md.');
       const path=url.pathname, method=request.method;
       if(!['GET','HEAD','POST','PATCH','DELETE','PUT'].includes(method)) {
         response.setHeader('Allow','GET, HEAD, POST, PATCH, DELETE, PUT');
