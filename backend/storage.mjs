@@ -19,7 +19,19 @@ export async function prepareImage(buffer, contentType) {
     invalid('Ảnh hỏng, không đọc được hoặc vượt 40 megapixel.');
   }
 }
-export async function createStorage(env = process.env) {
+export async function createStorage(env = process.env, db) {
+  if (env.STORAGE_DRIVER === 'postgres') {
+    if (!db) throw new Error('Cần kết nối PostgreSQL để lưu ảnh.');
+    return {
+      put: (key, data) => db.query('INSERT INTO upload_contents(storage_key,body) VALUES ($1,$2)',[key,data]),
+      async get(key) {
+        const {rows:[image]} = await db.query('SELECT body FROM upload_contents WHERE storage_key=$1',[key]);
+        if (!image) throw new ApiError(404,'NOT_FOUND','Không tìm thấy ảnh.');
+        return Buffer.isBuffer(image.body) ? image.body : Buffer.from(image.body);
+      },
+      remove: (key, client = db) => client.query('DELETE FROM upload_contents WHERE storage_key=$1',[key]),
+    };
+  }
   if ((env.STORAGE_DRIVER ?? 'local') === 'local') {
     const directory = resolve(env.UPLOAD_DIR || '.data/uploads');
     await mkdir(directory,{recursive:true});
@@ -57,7 +69,7 @@ export async function cleanupUploads(db,storage,userId) {
         AND NOT EXISTS(SELECT 1 FROM message_images WHERE upload_id=$1)
         AND NOT EXISTS(SELECT 1 FROM conversations WHERE cover_upload_id=$1)`,[image.id]);
       if(!rows.length)continue;
-      await storage.remove(image.storage_key);
+      await storage.remove(image.storage_key,client);
       await client.query('DELETE FROM uploads WHERE id=$1',[image.id]);removed++;
     }
     return removed;

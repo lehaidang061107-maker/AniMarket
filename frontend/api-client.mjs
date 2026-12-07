@@ -13,10 +13,11 @@ async function requestJson(path, {signal, ...options}={}) {
   catch(error) {
     if(signal?.aborted) throw error;
     if(timeout.aborted) throw new Error('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
+    if(response.status===413) throw new Error('Ảnh vượt giới hạn tải lên của máy chủ. Vui lòng chọn ảnh nhỏ hơn.');
     const wrongLocalPort = ['127.0.0.1','localhost'].includes(location.hostname) && location.port !== '5173';
     throw new Error(wrongLocalPort
       ? `Bạn đang mở web ở cổng ${location.port || '80'}. Hãy mở http://127.0.0.1:5173 để dùng backend AniMarket (chạy bằng npm start).`
-      : 'Máy chủ trả dữ liệu không hợp lệ. Hãy khởi động lại server bằng npm start.');
+      : 'Máy chủ trả dữ liệu không hợp lệ. Vui lòng thử lại.');
   }
   if(!response.ok) {
     const error=new Error(result?.error?.message || 'Không thể thực hiện yêu cầu.');
