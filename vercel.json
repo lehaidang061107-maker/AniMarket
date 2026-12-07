@@ -1,14 +1,20 @@
 {
   "buildCommand": "mkdir -p dist/shared && cp -R frontend/. dist/ && cp -R shared/. dist/shared/",
   "outputDirectory": "dist",
+  "regions": ["sin1"],
+  "functions": {
+    "api/backend.mjs": {
+      "includeFiles": "database/migrations/*.sql"
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://animarket-api.onrender.com/api/:path*"
+      "source": "/api/:_animarket_path*",
+      "destination": "/api/backend?_animarket_path=/api/:_animarket_path*"
     },
     {
-      "source": "/uploads/:path*",
-      "destination": "https://animarket-api.onrender.com/uploads/:path*"
+      "source": "/uploads/:_animarket_path*",
+      "destination": "/api/backend?_animarket_path=/uploads/:_animarket_path*"
     },
     {
       "source": "/tin/:id",

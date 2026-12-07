@@ -59,7 +59,19 @@ test('Backend PostgreSQL: API, quyền sở hữu, ảnh và lưu trữ bền v�
   await t.test('Migration lặp lại không mất dữ liệu, DB trống không tự nạp demo',async()=>{
     assert.equal((await request('/api/health')).status,200);
     assert.equal((await request('/api/listings')).body.total,0);
-    assert.equal((await db.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n,4);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n,5);
+  });
+  await t.test('PostgreSQL lưu ảnh và hoàn tác xóa cùng transaction',async()=>{
+    const persistent = await createStorage({STORAGE_DRIVER:'postgres'},db);
+    const key = `${randomUUID()}.jpg`;
+    await persistent.put(key,pixel);
+    await assert.rejects(db.transaction(async client=>{
+      await persistent.remove(key,client);
+      throw new Error('rollback');
+    }),/rollback/);
+    assert.deepEqual(await persistent.get(key),pixel);
+    await persistent.remove(key);
+    await assert.rejects(persistent.get(key),{status:404});
   });
   await t.test('Đăng ký / đăng nhập cookie, mật khẩu băm, chống CSRF và thu hồi phiên',async()=>{
     const credentials={email:'web@example.test',password:'mat-khau-thu-nghiem-123'};

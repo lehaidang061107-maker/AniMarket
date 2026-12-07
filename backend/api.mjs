@@ -27,7 +27,7 @@ async function readJson(request) {
   let body; try {body=JSON.parse(bytes.toString('utf8'));} catch {invalid('JSON không hợp lệ.');}
   return object(body);
 }
-export function createApi({db,storage,origin,logger=console.error,rateLimit=120,mailer=null}) {
+export function createApi({db,storage,origin,logger=console.error,rateLimit=120,mailer=null,clientIp=request=>request.socket.remoteAddress}) {
   const rates=new Map();
   function rate(key,limit) {
     const now=Date.now();
@@ -42,7 +42,8 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120,
     try {
       // Một trang có thể tải 20–60 ảnh; tách khỏi ngân sách gọi API.
       const isImage=url.pathname.startsWith('/uploads/');
-      rate(`${isImage ? 'image' : 'ip'}:${request.socket.remoteAddress}`,isImage ? rateLimit*5 : rateLimit);
+      const ip=clientIp(request);
+      rate(`${isImage ? 'image' : 'ip'}:${ip}`,isImage ? rateLimit*5 : rateLimit);
       if(!db || !storage) throw new ApiError(503,'BACKEND_NOT_CONFIGURED','Backend chưa được cấu hình. Xem docs/huong-dan/cai-dat.md.');
       const path=url.pathname, method=request.method;
       if(!['GET','HEAD','POST','PATCH','DELETE','PUT'].includes(method)) {
@@ -55,7 +56,7 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120,
       if(mutation && !request.headers.authorization && request.headers['x-animarket-request']!=='1') throw new ApiError(403,'ORIGIN_NOT_ALLOWED','Yêu cầu không hợp lệ. Vui lòng tải lại trang.');
       const secure=origin?.startsWith('https://') || false;
       if(['/api/auth/register','/api/auth/login'].includes(path) && method==='POST') {
-        rate(`auth:${request.socket.remoteAddress}`,10);
+        rate(`auth:${ip}`,10);
         let result;
         try {result=await (path.endsWith('/register') ? registerAccount : loginAccount)(db,await readJson(request));}
         catch(error) {
@@ -70,7 +71,7 @@ export function createApi({db,storage,origin,logger=console.error,rateLimit=120,
         json(response,204,undefined,{'Set-Cookie':sessionCookie('',secure)});return true;
       }
       if(['/api/auth/reset-request','/api/auth/reset','/api/auth/verify'].includes(path) && method==='POST') {
-        rate(`account:${request.socket.remoteAddress}`,10);
+        rate(`account:${ip}`,10);
         if(await publicAccountRoute({db,request,path,readJson,json,response,origin,mailer})) return true;
       }
       const user=await authenticate(db,request);

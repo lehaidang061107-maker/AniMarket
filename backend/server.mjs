@@ -49,7 +49,7 @@ async function main() {
     try {
       const { rows } = await db.query("SELECT version FROM schema_migrations WHERE version=4");
       if (!rows.length) throw new Error("Cần chạy npm run db:migrate trước.");
-      storage = await createStorage();
+      storage = await createStorage(process.env, db);
     } catch (error) { await db.close(); throw error; }
   }
   if(db) { const {createMailer}=await import('./account-features.mjs');mailer=await createMailer(); }
