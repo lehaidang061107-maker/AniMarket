@@ -1,105 +1,77 @@
-# Cài đặt và chạy
+﻿# Cài đặt và chạy
 
-Các lệnh dưới đây dùng PowerShell tại `D:\AniMarket`. Cần Node.js 22 trở lên. PostgreSQL có thể chạy bằng Docker hoặc được cài riêng; Docker trong dự án chỉ phục vụ database, website chạy bằng Node.js.
+Chạy PowerShell tại `D:\AniMarket`. Docker Compose quản lý cả web và PostgreSQL trong nhóm **animarket**. Mở Docker Desktop và chờ **Engine running**.
 
-## 1. Cài thư viện
+## Cài lần đầu
 
 ```powershell
 cd D:\AniMarket
-npm ci
+# Chỉ sao chép nếu chưa có .env.
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Không xóa hay làm trống volume đã tồn tại.
+docker volume create animarket_data
+npm run docker:up
 ```
 
-Chỉ cần cài lại khi mới tải dự án hoặc dependencies thay đổi. Dừng server trước khi chạy `npm ci` để tránh Windows khóa file `sharp`.
+Mở http://127.0.0.1:5173. Kiểm tra http://127.0.0.1:5173/api/health trả về `{"status":"ok"}`. Database mới chưa có tài khoản và tin đăng; đăng ký trên web để sử dụng.
 
-## 2. Tạo PostgreSQL thủ công trong Docker Desktop
+Không cần `npm ci` trên Windows khi chỉ chạy bằng Docker. Image tự cài thư viện Linux, bao gồm sharp. Web đợi database healthy rồi tự chạy migration trước khi phục vụ. Sau khi sửa code, chạy lại lệnh bật để build và cập nhật image.
 
-Nếu đã tạo container `animarket-postgres` thì chỉ cần bật nó, không tạo lại.
+## Các lệnh chạy
 
-1. Mở Docker Desktop, chờ **Engine running**.
-2. Trong **Images**, tải `postgres:16-alpine`, chọn **Run → Optional settings**. Đây là phiên bản đang dùng trên máy phát triển này.
-3. Tạo thư mục `D:\AniMarket\.data\postgres`, điền cấu hình:
-
-| Mục | Giá trị |
+| Việc | Lệnh |
 | --- | --- |
-| Container name | `animarket-postgres` |
-| Host port → container port | `5433` → `5432` |
-| Volumes: Host path | `D:\AniMarket\.data\postgres` |
-| Volumes: Container path | `/var/lib/postgresql/data` |
-| Environment: `POSTGRES_USER` | `animarket` |
-| Environment: `POSTGRES_PASSWORD` | `animarket_local_only` |
-| Environment: `POSTGRES_DB` | `animarket` |
+| Bật/cập nhật cả web và DB | `npm run docker:up` |
+| Dừng cả hai, giữ dữ liệu | `npm run docker:down` |
+| Xem trạng thái | `npm run docker:ps` |
+| Theo dõi log | `npm run docker:logs` |
+| Xem 80 dòng log web | `docker compose --env-file .env -f database/compose.yaml logs --tail 80 web` |
+| Chạy migration thủ công trong web đang chạy | `docker compose --env-file .env -f database/compose.yaml exec web npm run db:migrate` |
+| Cấp admin cho tài khoản đã đăng ký | `docker compose --env-file .env -f database/compose.yaml exec web npm run db:admin -- EMAIL` |
 
-4. Nhấn **Run**, mở **Logs**, chờ `database system is ready to accept connections`.
+Web chạy nền nên đóng terminal vẫn chạy. Ctrl+C khi xem log chỉ dừng xem log. Có thể Start/Stop cả nhóm animarket trong Docker Desktop. Khi Quit Docker Desktop, môi trường Docker dừng; mở lại Docker rồi dùng lệnh bật ở trên.
 
-Host path là thư mục Windows, không nhập tên volume vào ô này. Dữ liệu được lưu trong thư mục đã gắn. Không xóa thư mục khi muốn giữ database. Mật khẩu mẫu chỉ dành cho phát triển cục bộ; thay bằng mật khẩu riêng nếu dùng ngoài môi trường này.
-
-### Cách khác: Docker Compose
-
-Chỉ chọn một cách chạy database trên cổng 5433. Nếu đang dùng container thủ công ở trên, không chạy thêm Compose.
+Các lệnh npm cần Node.js 22+ trên máy. Nếu không cài Node/npm trên máy, gọi Docker trực tiếp:
 
 ```powershell
+docker compose --env-file .env -f database/compose.yaml up -d --build --wait
+docker compose --env-file .env -f database/compose.yaml down
+```
+
+## Database cũ và dữ liệu cần giữ
+
+Compose dùng **postgres:16-alpine**, gắn external volume **animarket_data** tại `/var/lib/postgresql/data`. Đây là volume đã kiểm tra trên container thủ công `animarket-postgres` của máy này. External volume không bị xóa bởi compose down.
+
+Trước khi chuyển đã sao lưu database tại `.data/backups/animarket-before-compose.dump`. Giữ container `animarket-postgres` ở trạng thái dừng; không bật cùng DB Compose vì hai container dùng chung dữ liệu. Không gắn dữ liệu PostgreSQL 16 trực tiếp sang PostgreSQL 17.
+
+Máy khác có volume hoặc bind mount khác thì phải kiểm tra `docker inspect TEN_CONTAINER` và sửa volumes trước khi chạy. Tạo volume mới không tự chuyển dữ liệu từ container khác. Không xóa volume animarket_data nếu cần giữ database.
+
+Ảnh được gắn từ `.data/uploads`, thư thử từ `.data/mail`; sao lưu hai thư mục này cùng database. File `.env` được đưa vào container khi chạy, không copy vào image. Compose hiện dành cho local: lưu ảnh local, email outbox không gửi Internet.
+
+## Cấu hình kết nối
+
+- Trình duyệt tới web: `http://127.0.0.1:5173`.
+- Web trong Docker tới database: `db:5432`.
+- Công cụ database trên Windows: `127.0.0.1:5433`.
+
+`.env` vẫn giữ DATABASE_URL cho chế độ Node trên Windows. Compose ghi đè URL trong container bằng tài khoản local animarket, database animarket. Nếu database dùng mật khẩu khác, thêm `DOCKER_DATABASE_URL=postgresql://USER:PASSWORD@db:5432/DATABASE` vào `.env`; mã hóa ký tự đặc biệt trong URL. Thay POSTGRES_PASSWORD không đổi mật khẩu của database đã tồn tại. Mật khẩu mẫu chỉ dùng local.
+
+## Phát triển bằng Node.js ngoài Docker (tùy chọn)
+
+```powershell
+npm run docker:down
+npm ci
 npm run db:up
-docker compose -f database/compose.yaml ps
-```
-
-Chờ trạng thái **healthy**. Compose dùng `postgres:17-alpine`, nhóm `animarket`, container `animarket-db-1` và named volume `animarket_postgres_data`. Đây là database riêng với container thủ công; không gắn dữ liệu PostgreSQL 16 trực tiếp sang 17.
-
-Nếu cài PostgreSQL trực tiếp trên Windows hoặc dùng dịch vụ có sẵn, tạo user/database riêng rồi dùng chuỗi kết nối tương ứng ở bước 3.
-
-## 3. Cấu hình kết nối
-
-Nếu chưa có `.env`, chạy:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Kiểm tra các giá trị:
-
-```dotenv
-DATABASE_URL=postgresql://animarket:animarket_local_only@127.0.0.1:5433/animarket
-PORT=5173
-HOST=127.0.0.1
-APP_ORIGIN=http://127.0.0.1:5173
-STORAGE_DRIVER=local
-MAIL_DRIVER=outbox
-```
-
-User, mật khẩu, cổng và tên database phải khớp lúc tạo PostgreSQL. `.env` đã được loại khỏi Git. Xem [các biến cấu hình](../ky-thuat/cong-nghe.md).
-
-## 4. Tạo bảng và chạy web
-
-```powershell
 npm run db:migrate
 npm start
 ```
 
-Terminal cần hiện **Backend: PostgreSQL**. Mở http://127.0.0.1:5173/api/health; kết quả đúng là `{"status":"ok"}`. Sau đó mở http://127.0.0.1:5173 → **Đăng nhập → Chưa có tài khoản? Đăng ký**. Database mới chưa có tin; đăng ký và đăng tin để thử.
+`.env` cần DATABASE_URL trỏ tới `127.0.0.1:5433`, HOST=127.0.0.1, PORT=5173, APP_ORIGIN=http://127.0.0.1:5173. Ctrl+C dừng web; `npm run db:down` dừng riêng DB. Trước khi quay lại Docker, dừng web Node để giải phóng cổng 5173.
 
-Không dùng Live Server cổng 5500 để chạy backend. Sau khi thay `.env` hoặc code backend, dừng và khởi động lại server; tải lại trang Chrome bằng **Ctrl+Shift+R**.
+## Xử lý lỗi
 
-## Mỗi lần làm việc
-
-| Việc | Container tạo thủ công | Docker Compose |
-| --- | --- | --- |
-| Bật database | Docker Desktop → Start `animarket-postgres` | `npm run db:up` |
-| Chạy web | `npm start` | `npm start` |
-| Dừng web | Ctrl+C trong terminal | Ctrl+C trong terminal |
-| Dừng database | Docker Desktop → Stop | `npm run db:down` |
-
-Dừng database không xóa dữ liệu. Khi code có migration mới, chạy `npm run db:migrate` trước khi khởi động web. Không dùng `down --volumes` nếu muốn giữ dữ liệu của Compose.
-
-## Lỗi thường gặp
-
-| Hiện tượng | Cách xử lý |
-| --- | --- |
-| Không thấy nút đăng nhập | Kiểm tra health; `BACKEND_NOT_CONFIGURED` nghĩa là server chưa đọc cấu hình. Kiểm tra `.env`, chạy lại `npm start`, tải lại Chrome |
-| `ECONNREFUSED` cổng 5433 | Bật PostgreSQL và kiểm tra port mapping |
-| `password authentication failed` | Đối chiếu mật khẩu với database đã tạo; sửa `.env` không đổi mật khẩu trong database |
-| `relation ... does not exist` | Chạy `npm run db:migrate` |
-| `EADDRINUSE` cổng 5173 | Dừng server cũ bằng Ctrl+C trước khi chạy lại |
-| Docker báo cổng 5433 đã dùng | Kiểm tra có đang chạy cả container thủ công và Compose không |
-| `EPERM` tại file `sharp` | Dừng server rồi chạy lại `npm ci` |
-| `Class extends value undefined` khi chạy npm | npm có thể hỏng thư viện nội bộ; sửa/cài lại npm hoặc Node.js rồi chạy `npm ci` |
-
-Để thử demo không có database, bỏ cấu hình `DATABASE_URL` rồi khởi động lại server. Demo lưu dữ liệu trong trình duyệt và ẩn đăng nhập.
+- Cổng 5173 bị chiếm: dừng terminal npm start bằng Ctrl+C.
+- Cổng 5433 bị chiếm: dừng container thủ công hoặc dự án khác đang dùng cổng này.
+- Thiếu external volume: trên máy mới dùng docker volume create animarket_data; nếu cần dữ liệu cũ, kiểm tra đúng volume trước.
+- Không kết nối database: xem docker:ps và docker:logs; trong Docker phải dùng host db, cổng 5432.
+- Không dùng Live Server cổng 5500 cho backend.

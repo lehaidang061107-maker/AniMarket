@@ -1,7 +1,7 @@
 name: animarket
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: animarket
       POSTGRES_USER: animarket
@@ -15,5 +15,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://animarket:animarket_local_only@db:5432/animarket}
+      HOST: 0.0.0.0
+      PORT: 5173
+      APP_ORIGIN: http://127.0.0.1:5173
+      STORAGE_DRIVER: local
+      UPLOAD_DIR: /app/.data/uploads
+      MAIL_DRIVER: outbox
+      MAIL_OUTBOX_DIR: /app/.data/mail
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ../.data/uploads:/app/.data/uploads
+      - ../.data/mail:/app/.data/mail
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "npm run db:migrate && exec node backend/server.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 volumes:
   postgres_data:
+    external: true
+    name: animarket_data

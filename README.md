@@ -4,18 +4,27 @@ Website mua bán figure, merchandise và cosplay. Giao diện dùng HTML/CSS/Jav
 
 ## Bắt đầu
 
-- **Cài lần đầu:** [Cài đặt và chạy](docs/huong-dan/cai-dat.md), gồm tạo PostgreSQL thủ công trong Docker Desktop.
+- **Cài lần đầu:** [Cài đặt và chạy](docs/huong-dan/cai-dat.md), chạy chung web và PostgreSQL bằng Docker Compose.
 - **Dùng website:** [Tài khoản, tin đăng và quản trị](docs/huong-dan/su-dung.md), [chat và giao dịch](docs/huong-dan/chat-va-giao-dich.md).
 - **Đọc toàn bộ tài liệu:** [Mục lục docs](docs/README.md).
 
-Sau khi đã cài đặt, bật container database trong Docker Desktop rồi chạy:
+Mở Docker Desktop, chờ Engine running rồi chạy:
 
 ```powershell
 cd D:\AniMarket
-npm start
+npm run docker:up
 ```
 
-Mở http://127.0.0.1:5173. Dừng web bằng **Ctrl+C**; dừng database bằng **Stop** trong Docker Desktop.
+Mở http://127.0.0.1:5173. Web chạy nền, đóng terminal vẫn chạy.
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `npm run docker:up` | Build/bật cả web và DB; dùng lại sau khi sửa code |
+| `npm run docker:down` | Dừng cả hai, giữ dữ liệu |
+| `npm run docker:ps` | Xem trạng thái |
+| `npm run docker:logs` | Theo dõi log; Ctrl+C chỉ thoát xem log |
+
+Compose dùng PostgreSQL 16 và volume có sẵn `animarket_data`. Giữ container thủ công `animarket-postgres` ở trạng thái dừng. Xem hướng dẫn cài đặt bên trên cho máy mới và chế độ chạy Node.js ngoài Docker.
 
 ## Hai chế độ hoạt động
 

@@ -7,7 +7,7 @@
 | Giao diện | HTML, CSS, JavaScript ES Modules; không framework, không build |
 | Web và API | Node.js 22+, `node:http`; `backend/server.mjs` |
 | Database | PostgreSQL qua `pg`; migration 001–004 trong `database/migrations/` |
-| Database phát triển | PostgreSQL 16 qua Docker Desktop thủ công; Compose khai báo PostgreSQL 17 |
+| Môi trường phát triển | Docker Compose chạy web và PostgreSQL 16; external volume `animarket_data` |
 | Ảnh | `sharp` kiểm tra, thu nhỏ và mã hóa lại; lưu local hoặc S3 qua `@aws-sdk/client-s3` |
 | Email | Outbox cục bộ hoặc SMTP qua `nodemailer` |
 | Demo | `localStorage`; không có quyền sở hữu theo tài khoản |
@@ -37,7 +37,9 @@ S3 dùng `S3_BUCKET`, `S3_REGION`, tùy chọn endpoint và credentials chuẩn 
 | Lệnh | Tác dụng |
 | --- | --- |
 | `npm ci` | Cài đúng dependencies trong lockfile |
-| `npm start` | Chạy web và API |
+| `npm start` | Chạy web và API trực tiếp trên máy, ngoài Docker |
+| `npm run docker:up` / `npm run docker:down` | Build/bật hoặc dừng cả web và DB; giữ dữ liệu |
+| `npm run docker:ps` / `npm run docker:logs` | Xem trạng thái / theo dõi log Docker |
 | `npm run db:up` / `npm run db:down` | Bật/tắt database do Compose quản lý; không áp dụng cho container tạo thủ công |
 | `npm run db:migrate` | Tạo/cập nhật bảng; chạy lại không xóa dữ liệu |
 | `npm run db:admin -- EMAIL` | Cấp quyền admin cho tài khoản đã đăng ký |
