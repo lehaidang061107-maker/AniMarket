@@ -11,7 +11,8 @@ test('Hộp thư thử riêng tư, production không dùng outbox, SMTP yêu c�
   await mailer.send({to:'test@example.test',subject:'Xác minh',url:'http://localhost/#verify=test-token'});
   const files=await readdir(dir);assert.equal(files.length,1);
   const file=join(dir,files[0]);assert.equal(JSON.parse(await readFile(file,'utf8')).to,'test@example.test');
-  assert.equal((await stat(file)).mode&0o077,0);
+  // Windows mode bits do not describe NTFS ACL permissions.
+  if(process.platform!=='win32')assert.equal((await stat(file)).mode&0o077,0);
   assert.equal(await createMailer({NODE_ENV:'production',MAIL_DRIVER:'outbox'}),null);
   await assert.rejects(createMailer({MAIL_DRIVER:'smtp'}),/Cần cấu hình/);
   await assert.rejects(createMailer({MAIL_DRIVER:'smtp',SMTP_HOST:'smtp.example.test',MAIL_FROM:'test@example.test',SMTP_USER:'test',SMTP_PASS:'test',SMTP_PORT:'25'}),/465 hoặc 587/);

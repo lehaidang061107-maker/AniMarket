@@ -15,7 +15,7 @@ export async function propose(db,user,id,b) {
  const delivery=text(b.delivery,'Giao nhận',2,300),note=text(b.note ?? '','Ghi chú',0,500);
  return db.transaction(async q=>{
   const c=await conversation(q,user,id,true);if(c.seller_id!==user.id)forbidden();writable(c);
-  const old=(await q.query('SELECT * FROM trades WHERE seller_id=$1 AND client_id=$2',[user.id,b.clientId])).rows[0];if(old) {if(old.conversation_id!==id)invalid('Mã đề nghị đã được dùng.');return old;}
+  const old=(await q.query('SELECT * FROM trades WHERE seller_id=$1 AND client_id=$2',[user.id,b.clientId])).rows[0];if(old) {if(old.conversation_id!==id)invalid('Mã đề nghị đã được dùng.');if(old.price!==b.price || old.quantity!==b.quantity || old.delivery!==delivery || old.note!==note)throw new ApiError(409,'OFFER_REUSED','Mã đề nghị đã dùng cho nội dung khác. Hãy tải lại giao dịch.');return old;}
   const l=await listing(q,c.listing_id);
   if(l.is_demo)invalid('Tin mẫu không thể ghi nhận giao dịch.');
   if(l.status!=='active' || l.stock-await heldQuantity(q,l.id)<b.quantity)throw new ApiError(409,'OUT_OF_STOCK','Món đồ không còn đủ số lượng để đề nghị.');
@@ -43,7 +43,7 @@ export async function actOnTrade(db,user,id,b) {
    }
    await q.query('UPDATE trades SET status=$2,updated_at=now() WHERE id=$1',[id,a==='accept' ? 'accepted' : 'declined']);
   } else if(a==='cancel') {
-   if(!['proposed','accepted'].includes(t.status) || t.handover_at || t.buyer_confirmed || t.seller_confirmed)throw new ApiError(409,'CANNOT_CANCEL','Sau khi giao hàng, hãy báo vấn đề thay vì hủy và tự hoàn kho.');
+   if(!['proposed','accepted','problem'].includes(t.status) || t.handover_at || t.buyer_confirmed || t.seller_confirmed)throw new ApiError(409,'CANNOT_CANCEL','Sau khi giao hàng, hãy báo vấn đề thay vì hủy và tự hoàn kho.');
    if(t.listing_id)await q.query('SELECT id FROM listings WHERE id=$1 FOR UPDATE',[t.listing_id]);
    await q.query("UPDATE trades SET status='cancelled',updated_at=now() WHERE id=$1",[id]);
   } else if(['handed-over','received','paid','problem'].includes(a)) {

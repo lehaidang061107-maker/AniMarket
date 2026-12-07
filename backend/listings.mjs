@@ -23,6 +23,7 @@ export async function getListing(db,id,user) {
   return serializeListing(row,user);
 }
 export async function listListings(db,f,user) {
+  await expireReservations(db);
   const values = [], where = f.mine && f.includeHidden ? [] : ['l.hidden_at IS NULL'];
   const bind = value => {values.push(value); return `$${values.length}`;};
   const literal = value => value.replace(/[\\%_]/g, '\\$&');

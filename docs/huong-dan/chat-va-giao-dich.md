@@ -62,6 +62,12 @@ Các API riêng tư cần phiên đăng nhập; thao tác ghi cần header `X-An
 
 `npm test` dùng database kiểm thử. `node tests/social-browser-check.mjs` chạy luồng hai tài khoản và quản trị bằng Chrome; cần Playwright, có thể chỉ đường dẫn module qua `PLAYWRIGHT_MODULE`. Kiểm tra native PostgreSQL hỗ trợ `TEST_DATABASE_URL`, tạo schema tạm rồi xóa schema đó khi kết thúc. Không tạo dữ liệu thử trong các bảng thật đang dùng.
 
+## Xử lý tranh chấp và ảnh bỏ dở
+
+Giao dịch báo vấn đề vẫn giữ hàng. Nếu chưa có xác nhận giao hàng, nhận hàng hoặc nhận tiền, hai bên có thể hủy như giao dịch đã thống nhất. Sau khi giao hàng, chỉ quản trị viên được hủy qua báo cáo: chọn giao dịch cần hủy, xác nhận đã kiểm tra hàng chưa giao hoặc đã trả về kho, chọn “Đã xem xét” và ghi rõ bằng chứng. Thao tác này giải phóng lượng hàng đang giữ, không cộng thêm tồn kho và không tạo giao dịch hoàn thành. Chỉ đóng hoặc bỏ qua báo cáo thì trạng thái giao dịch không đổi.
+
+Trước mỗi lần tải ảnh mới, hệ thống dọn ảnh của tài khoản đã tồn tại hơn 24 giờ và không còn dùng trong tin đăng, tin nhắn hoặc ảnh đại diện cuộc trò chuyện. Các ảnh đó được xóa khỏi bộ lưu trữ và không còn chiếm hạn mức. Ảnh vừa tải trong form đang soạn được giữ trong thời gian chờ này.
+
 ## Dữ liệu chat ảo để thử giao diện
 
 Chạy `node --env-file-if-exists=.env backend/scripts/create-chat-sandbox.mjs` khi PostgreSQL cục bộ đang bật. Lệnh tạo bốn tài khoản riêng có tên “Kiểm thử”, ba tin `[KIỂM THỬ]` và ba cuộc trò chuyện gồm chữ, ảnh minh họa, đề nghị giá và vai trò mua / bán. Không dùng để giao dịch thật; không nhắn vào tài khoản sẵn có.

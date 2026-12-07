@@ -1,9 +1,10 @@
-import {LISTING_SELECT,serializeListing} from './listings.mjs';
+import {LISTING_SELECT,serializeListing,expireReservations} from './listings.mjs';
 import {UUID} from './validation.mjs';
 import {invalid,notFound} from './errors.mjs';
 export async function publicBatch(db,ids,user) {
  if(!Array.isArray(ids) || ids.length>50 || ids.some(id=>!UUID.test(id)))invalid('Danh sách tin không hợp lệ.');
  if(!ids.length)return {items:[]};
+ await expireReservations(db);
  const {rows}=await db.query(`${LISTING_SELECT} WHERE l.id=ANY($1::uuid[]) AND l.hidden_at IS NULL`,[ids]);
  const byId=new Map(rows.map(r=>[r.id,serializeListing(r,user)]));return {items:ids.map(id=>byId.get(id)).filter(Boolean)};
 }

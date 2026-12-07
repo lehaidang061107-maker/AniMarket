@@ -40,8 +40,32 @@ export async function createStorage(env = process.env) {
     close:() => client.destroy(),
   };
 }
+// A grace period protects images uploaded by a form that has not been submitted yet.
+export async function cleanupUploads(db,storage,userId) {
+  return db.transaction(async client=>{
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[userId]);
+    const {rows:candidates}=await client.query(`SELECT id,storage_key FROM uploads WHERE owner_id=$1 AND created_at<now()-interval '24 hours'
+      AND NOT EXISTS(SELECT 1 FROM listing_images WHERE upload_id=uploads.id)
+      AND NOT EXISTS(SELECT 1 FROM message_images WHERE upload_id=uploads.id)
+      AND NOT EXISTS(SELECT 1 FROM conversations WHERE cover_upload_id=uploads.id)
+      ORDER BY id FOR UPDATE`,[userId]);
+    let removed=0;
+    for(const image of candidates) {
+      // Recheck after locking: a listing or message may just have attached the image.
+      const {rows}=await client.query(`SELECT id FROM uploads WHERE id=$1
+        AND NOT EXISTS(SELECT 1 FROM listing_images WHERE upload_id=$1)
+        AND NOT EXISTS(SELECT 1 FROM message_images WHERE upload_id=$1)
+        AND NOT EXISTS(SELECT 1 FROM conversations WHERE cover_upload_id=$1)`,[image.id]);
+      if(!rows.length)continue;
+      await storage.remove(image.storage_key);
+      await client.query('DELETE FROM uploads WHERE id=$1',[image.id]);removed++;
+    }
+    return removed;
+  });
+}
 export async function saveUpload(db,storage,userId,buffer,contentType) {
   const image = await prepareImage(buffer,contentType);
+  await cleanupUploads(db,storage,userId);
   const id = randomUUID(), key = `${id}.jpg`;
   await storage.put(key,image.buffer);
   try {
